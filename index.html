@@ -3,17 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EXP // 01 — Kinetic Field</title>
+  <title>BORAWES // YZAKADEMİ TEST — Playground</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600&family=Space+Grotesk:wght@400;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Space+Grotesk:wght@400;600;700&display=swap');
 
     :root {
       --bg: #09090b;
-      --surface: rgba(22, 23, 28, 0.58);
-      --border: rgba(255, 255, 255, 0.1);
+      --surface: rgba(18, 19, 24, 0.65);
+      --surface-strong: rgba(26, 28, 36, 0.85);
+      --border: rgba(255, 255, 255, 0.11);
       --text: #f4f4f6;
       --muted: #8a8f98;
       --accent: #ff4d00;
+      --accent-2: #00e5ff;
       --accent-glow: rgba(255, 77, 0, 0.35);
     }
 
@@ -42,15 +44,31 @@
       z-index: 1;
     }
 
-    /* Subtle Film Grain & Scanline Overlay */
-    .noise {
+    /* Subtle Grid & Grain */
+    .grid-overlay {
       position: fixed;
       inset: 0;
       z-index: 2;
       pointer-events: none;
-      opacity: 0.045;
-      background-image: radial-gradient(#ffffff 1px, transparent 0);
-      background-size: 24px 24px;
+      background-image: 
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    /* Background Giant Watermark */
+    .watermark {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+      pointer-events: none;
+      font-size: clamp(4rem, 15vw, 13rem);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      color: rgba(255, 255, 255, 0.022);
+      white-space: nowrap;
     }
 
     /* Custom Magnetic Cursor */
@@ -72,11 +90,11 @@
     }
 
     .cursor-ring {
-      width: 36px;
-      height: 36px;
-      border: 1px solid rgba(255, 77, 0, 0.65);
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(255, 77, 0, 0.7);
       border-radius: 50%;
-      transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease;
+      transition: width 0.18s ease, height 0.18s ease, border-color 0.18s ease, background 0.18s ease;
     }
 
     .cursor-ring.active {
@@ -84,6 +102,13 @@
       height: 56px;
       border-color: var(--text);
       background: rgba(255, 77, 0, 0.08);
+    }
+
+    .cursor-ring.pressing {
+      width: 24px;
+      height: 24px;
+      border-color: var(--accent-2);
+      background: rgba(0, 229, 255, 0.18);
     }
 
     /* HUD Corners */
@@ -97,10 +122,19 @@
       pointer-events: none;
     }
 
-    .hud-tl { top: 24px; left: 28px; }
-    .hud-tr { top: 24px; right: 28px; text-align: right; }
-    .hud-bl { bottom: 24px; left: 28px; }
-    .hud-br { bottom: 24px; right: 28px; text-align: right; }
+    .hud-tl { top: 22px; left: 26px; display: flex; align-items: center; gap: 10px; }
+    .hud-tr { top: 22px; right: 26px; text-align: right; }
+    .hud-bl { bottom: 22px; left: 26px; }
+    .hud-br { bottom: 22px; right: 26px; text-align: right; }
+
+    .badge-yz {
+      color: var(--accent-2);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      background: rgba(0, 229, 255, 0.08);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
 
     .status-dot {
       display: inline-block;
@@ -109,8 +143,7 @@
       border-radius: 50%;
       background: var(--accent);
       box-shadow: 0 0 10px var(--accent);
-      margin-right: 8px;
-      animation: pulse 2s infinite;
+      animation: pulse 1.8s infinite;
     }
 
     @keyframes pulse {
@@ -118,7 +151,7 @@
       50% { opacity: 0.4; transform: scale(0.85); }
     }
 
-    /* Main 3D Tilt Stage */
+    /* Main 3D Playground Console */
     .stage {
       position: relative;
       z-index: 5;
@@ -127,7 +160,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      perspective: 1100px;
+      perspective: 1200px;
       padding: 20px;
       pointer-events: none;
     }
@@ -136,14 +169,14 @@
       pointer-events: auto;
       position: relative;
       width: 100%;
-      max-width: 540px;
-      padding: 40px 36px;
+      max-width: 580px;
+      padding: 32px 32px 28px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 20px;
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
+      border-radius: 22px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.72);
       transform-style: preserve-3d;
       transition: transform 0.12s ease-out;
       overflow: hidden;
@@ -154,66 +187,153 @@
       position: absolute;
       inset: 0;
       background: radial-gradient(
-        400px circle at var(--mx, 50%) var(--my, 50%),
+        420px circle at var(--mx, 50%) var(--my, 50%),
         rgba(255, 255, 255, 0.08),
         transparent 60%
       );
       pointer-events: none;
     }
 
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
     .tag {
       display: inline-flex;
       align-items: center;
+      gap: 6px;
       font-family: 'JetBrains Mono', monospace;
       font-size: 11px;
       color: var(--accent);
-      border: 1px solid rgba(255, 77, 0, 0.35);
-      background: rgba(255, 77, 0, 0.08);
+      border: 1px solid rgba(255, 77, 0, 0.4);
+      background: rgba(255, 77, 0, 0.1);
       padding: 4px 10px;
       border-radius: 999px;
-      margin-bottom: 20px;
+      font-weight: 600;
+    }
+
+    .tag-alt {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
     }
 
     h1 {
-      font-size: clamp(2rem, 5vw, 3rem);
+      font-size: clamp(2.2rem, 5.5vw, 3.3rem);
       font-weight: 700;
-      line-height: 1.05;
+      line-height: 1;
       letter-spacing: -0.03em;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    h1 span.sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--accent);
+      letter-spacing: 0.04em;
     }
 
     p.desc {
       color: var(--muted);
-      font-size: 15px;
-      line-height: 1.6;
-      margin-bottom: 28px;
+      font-size: 14px;
+      line-height: 1.55;
+      margin-bottom: 22px;
+    }
+
+    /* Playground Sliders */
+    .sliders {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+      padding: 14px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .slider-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .slider-head span:last-child {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 4px;
+      outline: none;
+      cursor: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+      cursor: none;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.25);
     }
 
     /* Interactive Control Dock */
     .controls {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      padding-top: 20px;
+      gap: 8px;
+      padding-top: 16px;
       border-top: 1px solid var(--border);
     }
 
     button {
       font-family: 'JetBrains Mono', monospace;
       font-size: 11px;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       color: var(--text);
-      background: rgba(255, 255, 255, 0.04);
+      background: rgba(255, 255, 255, 0.045);
       border: 1px solid var(--border);
-      padding: 10px 14px;
+      padding: 9px 12px;
       border-radius: 10px;
       cursor: none;
-      transition: all 0.2s ease;
+      transition: all 0.18s ease;
     }
 
     button:hover {
       border-color: var(--accent);
-      background: rgba(255, 77, 0, 0.12);
+      background: rgba(255, 77, 0, 0.14);
       transform: translateY(-1px);
     }
 
@@ -221,14 +341,28 @@
       background: var(--accent);
       border-color: var(--accent);
       color: #09090b;
-      font-weight: 600;
-      box-shadow: 0 0 20px var(--accent-glow);
+      font-weight: 700;
+      box-shadow: 0 0 18px var(--accent-glow);
     }
 
-    @media (max-width: 600px) {
-      html, body, button { cursor: auto; }
+    button.cyan-btn:hover {
+      border-color: var(--accent-2);
+      background: rgba(0, 229, 255, 0.14);
+    }
+
+    button.cyan-btn.active {
+      background: var(--accent-2);
+      border-color: var(--accent-2);
+      color: #09090b;
+      font-weight: 700;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.35);
+    }
+
+    @media (max-width: 640px) {
+      html, body, button, input[type="range"] { cursor: auto; }
       .cursor-dot, .cursor-ring { display: none; }
-      .card { padding: 28px 22px; }
+      .card { padding: 24px 18px; }
+      .sliders { grid-template-columns: 1fr; }
       .hud-bl, .hud-br { display: none; }
     }
   </style>
@@ -236,45 +370,94 @@
 <body>
 
   <canvas id="field"></canvas>
-  <div class="noise"></div>
+  <div class="grid-overlay"></div>
+  <div class="watermark">BORAWES</div>
 
   <div class="cursor-dot" id="cursorDot"></div>
   <div class="cursor-ring" id="cursorRing"></div>
 
   <!-- HUD Telemetry -->
   <div class="hud hud-tl">
-    <span class="status-dot"></span>EXP.SANDBOX // V1.0
+    <span><span class="status-dot"></span>BORAWES // PLAYGROUND</span>
+    <span class="badge-yz">YZAKADEMİ TEST</span>
   </div>
-  <div class="hud hud-tr" id="fpsHud">60 FPS</div>
+  <div class="hud hud-tr" id="statsHud">60 FPS // 110 NODES</div>
   <div class="hud hud-bl" id="coordHud">X: 0000 // Y: 0000</div>
-  <div class="hud hud-br">CLICK CANVAS FOR PULSE</div>
+  <div class="hud hud-br">[CLICK] BLAST • [HOLD] DRAW GRAVITY • [SPACE] PULSE</div>
 
-  <!-- Central 3D Interactive Card -->
+  <!-- Central 3D Interactive Playground Card -->
   <main class="stage">
     <section class="card" id="tiltCard">
-      <div class="tag">GITHUB PAGES // DEPLOY TEST</div>
-      <h1 class="scramble" data-text="KINETIC FIELD.">KINETIC FIELD.</h1>
+      <div class="top-bar">
+        <div class="tag">YZAKADEMİ TEST // SANDBOX v2.0</div>
+        <div class="tag-alt">@BORAWES</div>
+      </div>
+
+      <h1>
+        <span class="scramble" data-text="BORAWES.">BORAWES.</span>
+        <span class="sub">// LAB</span>
+      </h1>
       <p class="desc">
-        Gerçek zamanlı parçacık fiziği, manyetik imleç tepkimesi ve 3B perspektif katmanıyla oluşturulmuş deneysel arayüz prototipi.
+        Parçacık fiziği, yerçekimi alanları, canlı dalga boyları ve anlık düğüm üretimiyle oynayabileceğin deneysel <strong>YZAKADEMİ TEST</strong> alanı.
       </p>
 
+      <!-- Live Physics Sliders -->
+      <div class="sliders">
+        <div class="slider-box">
+          <div class="slider-head"><span>FORCE RADIUS</span><span id="radVal">210px</span></div>
+          <input type="range" id="radSlider" min="80" max="420" value="210" />
+        </div>
+        <div class="slider-box">
+          <div class="slider-head"><span>GRAVITY</span><span id="gravVal">0.00</span></div>
+          <input type="range" id="gravSlider" min="-0.35" max="0.45" step="0.05" value="0" />
+        </div>
+        <div class="slider-box">
+          <div class="slider-head"><span>LINK DIST</span><span id="linkVal">115px</span></div>
+          <input type="range" id="linkSlider" min="0" max="200" value="115" />
+        </div>
+      </div>
+
+      <!-- Playground Toys & Modes -->
       <div class="controls">
-        <button class="mode-btn active" data-mode="repel">MODE: REPEL</button>
-        <button class="mode-btn" data-mode="attract">MODE: ATTRACT</button>
-        <button class="mode-btn" data-mode="orbit">MODE: VORTEX</button>
+        <button class="mode-btn active" data-mode="repel">REPEL</button>
+        <button class="mode-btn" data-mode="attract">ATTRACT</button>
+        <button class="mode-btn" data-mode="orbit">VORTEX</button>
         <button id="pulseBtn">SHOCKWAVE</button>
-        <button id="meshBtn" class="active">MESH: ON</button>
+        <button id="spawnBtn" class="cyan-btn">+30 SPAWN</button>
+        <button id="chaosBtn" class="cyan-btn">CHAOS</button>
+        <button id="sfxBtn">SFX: OFF</button>
+        <button id="resetBtn">RESET</button>
       </div>
     </section>
   </main>
 
   <script>
-    // --- 1. CUSTOM CURSOR ---
+    // --- 1. SUBTLE WEB AUDIO SYNTH (PLAYGROUND FEEDBACK) ---
+    let sfxEnabled = false;
+    let audioCtx = null;
+
+    function playTone(freq = 320, type = 'sine', duration = 0.08) {
+      if (!sfxEnabled) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.45, audioCtx.currentTime + duration);
+      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    // --- 2. CUSTOM CURSOR & POINTER STATE ---
     const dot = document.getElementById('cursorDot');
     const ring = document.getElementById('cursorRing');
     const coordHud = document.getElementById('coordHud');
 
-    let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2, active: false };
+    let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2, active: false, down: false };
     let ringPos = { x: mouse.x, y: mouse.y };
 
     window.addEventListener('mousemove', (e) => {
@@ -284,16 +467,28 @@
 
       dot.style.left = `${mouse.x}px`;
       dot.style.top = `${mouse.y}px`;
-
       coordHud.textContent = `X: ${String(Math.round(mouse.x)).padStart(4, '0')} // Y: ${String(Math.round(mouse.y)).padStart(4, '0')}`;
     });
 
-    document.querySelectorAll('button, .card').forEach((el) => {
+    window.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.card')) return;
+      mouse.down = true;
+      ring.classList.add('pressing');
+      triggerShockwave(e.clientX, e.clientY, 14);
+      playTone(240, 'triangle', 0.14);
+    });
+
+    window.addEventListener('mouseup', () => {
+      mouse.down = false;
+      ring.classList.remove('pressing');
+    });
+
+    document.querySelectorAll('button, input, .card').forEach((el) => {
       el.addEventListener('mouseenter', () => ring.classList.add('active'));
       el.addEventListener('mouseleave', () => ring.classList.remove('active'));
     });
 
-    // --- 2. 3D TILT CARD ---
+    // --- 3. 3D TILT CARD ---
     const card = document.getElementById('tiltCard');
     card.addEventListener('mousemove', (e) => {
       const rect = card.getBoundingClientRect();
@@ -302,8 +497,8 @@
       card.style.setProperty('--mx', `${x}px`);
       card.style.setProperty('--my', `${y}px`);
 
-      const rotateY = ((x / rect.width) - 0.5) * 14;
-      const rotateX = ((y / rect.height) - 0.5) * -14;
+      const rotateY = ((x / rect.width) - 0.5) * 11;
+      const rotateX = ((y / rect.height) - 0.5) * -11;
       card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
     });
 
@@ -311,7 +506,7 @@
       card.style.transform = `rotateX(0deg) rotateY(0deg)`;
     });
 
-    // --- 3. SCRAMBLE TYPOGRAPHY ---
+    // --- 4. SCRAMBLE TYPOGRAPHY ---
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#*+';
     document.querySelectorAll('.scramble').forEach((el) => {
       const original = el.dataset.text;
@@ -322,26 +517,33 @@
           el.textContent = original
             .split('')
             .map((char, idx) => {
-              if (char === ' ') return ' ';
+              if (char === ' ' || char === '.') return char;
               if (idx < iteration) return original[idx];
               return chars[Math.floor(Math.random() * chars.length)];
             })
             .join('');
           if (iteration >= original.length) clearInterval(el._interval);
-          iteration += 0.4;
+          iteration += 0.35;
         }, 28);
       };
-      el.addEventListener('mouseenter', runScramble);
-      setTimeout(runScramble, 300);
+      el.addEventListener('mouseenter', () => {
+        runScramble();
+        playTone(520, 'sine', 0.06);
+      });
+      setTimeout(runScramble, 250);
     });
 
-    // --- 4. INTERACTIVE PARTICLE PHYSICS CANVAS ---
+    // --- 5. PLAYGROUND PARTICLE PHYSICS ENGINE ---
     const canvas = document.getElementById('field');
     const ctx = canvas.getContext('2d');
     let width, height, dpr;
     let particles = [];
+    let ripples = [];
+
     let mode = 'repel';
-    let showMesh = true;
+    let forceRadius = 210;
+    let gravity = 0;
+    let linkDist = 115;
 
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -350,142 +552,249 @@
       canvas.width = width * dpr;
       canvas.height = height * dpr;
       ctx.scale(dpr, dpr);
-      initParticles();
+      if (particles.length === 0) initParticles();
     }
 
     class Particle {
-      constructor() {
-        this.x = Math.random() * width;
-        this.y = Math.random() * height;
-        this.vx = (Math.random() - 0.5) * 0.8;
-        this.vy = (Math.random() - 0.5) * 0.8;
-        this.size = Math.random() * 2 + 1;
-        this.isAccent = Math.random() < 0.14;
+      constructor(x, y, colorType = null) {
+        this.x = x ?? Math.random() * width;
+        this.y = y ?? Math.random() * height;
+        this.vx = (Math.random() - 0.5) * 1.4;
+        this.vy = (Math.random() - 0.5) * 1.4;
+        this.size = Math.random() * 2.2 + 1.1;
+        const r = Math.random();
+        this.type = colorType || (r < 0.14 ? 'orange' : r < 0.24 ? 'cyan' : 'white');
       }
 
       update() {
         const dx = mouse.x - this.x;
         const dy = mouse.y - this.y;
         const dist = Math.hypot(dx, dy) || 1;
-        const radius = 190;
+        const activeRadius = mouse.down ? forceRadius * 1.45 : forceRadius;
 
-        if (mouse.active && dist < radius) {
-          const force = (radius - dist) / radius;
+        if (mouse.active && dist < activeRadius) {
+          const force = (activeRadius - dist) / activeRadius;
           const angle = Math.atan2(dy, dx);
+          const mult = mouse.down ? 1.5 : 1;
 
           if (mode === 'repel') {
-            this.vx -= Math.cos(angle) * force * 0.9;
-            this.vy -= Math.sin(angle) * force * 0.9;
+            this.vx -= Math.cos(angle) * force * 0.95 * mult;
+            this.vy -= Math.sin(angle) * force * 0.95 * mult;
           } else if (mode === 'attract') {
-            this.vx += Math.cos(angle) * force * 0.55;
-            this.vy += Math.sin(angle) * force * 0.55;
+            this.vx += Math.cos(angle) * force * 0.65 * mult;
+            this.vy += Math.sin(angle) * force * 0.65 * mult;
           } else if (mode === 'orbit') {
-            this.vx += -Math.sin(angle) * force * 0.85 + Math.cos(angle) * 0.15;
-            this.vy += Math.cos(angle) * force * 0.85 + Math.sin(angle) * 0.15;
+            this.vx += (-Math.sin(angle) * 0.9 + Math.cos(angle) * 0.18) * force * mult;
+            this.vy += (Math.cos(angle) * 0.9 + Math.sin(angle) * 0.18) * force * mult;
           }
         }
 
-        // Friction & base drift
-        this.vx *= 0.95;
-        this.vy *= 0.95;
-        this.x += this.vx + (Math.random() - 0.5) * 0.15;
-        this.y += this.vy + (Math.random() - 0.5) * 0.15;
+        // Apply Gravity & Damping
+        this.vy += gravity;
+        this.vx *= 0.955;
+        this.vy *= 0.955;
 
-        // Wrap edges
-        if (this.x < 0) this.x = width;
-        if (this.x > width) this.x = 0;
-        if (this.y < 0) this.y = height;
-        if (this.y > height) this.y = 0;
+        this.x += this.vx + (Math.random() - 0.5) * 0.18;
+        this.y += this.vy + (Math.random() - 0.5) * 0.18;
+
+        // Bounce when gravity is active, otherwise wrap smoothly
+        if (gravity !== 0) {
+          if (this.y > height - this.size) {
+            this.y = height - this.size;
+            this.vy *= -0.78;
+          } else if (this.y < this.size) {
+            this.y = this.size;
+            this.vy *= -0.78;
+          }
+          if (this.x < 0) this.x = width;
+          if (this.x > width) this.x = 0;
+        } else {
+          if (this.x < 0) this.x = width;
+          if (this.x > width) this.x = 0;
+          if (this.y < 0) this.y = height;
+          if (this.y > height) this.y = 0;
+        }
       }
 
       draw() {
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-        ctx.fillStyle = this.isAccent ? '#ff4d00' : 'rgba(244, 244, 246, 0.7)';
+        if (this.type === 'orange') ctx.fillStyle = '#ff4d00';
+        else if (this.type === 'cyan') ctx.fillStyle = '#00e5ff';
+        else ctx.fillStyle = 'rgba(244, 244, 246, 0.72)';
         ctx.fill();
       }
     }
 
     function initParticles() {
-      const count = Math.min(Math.floor((width * height) / 11000), 130);
+      const count = Math.min(Math.floor((width * height) / 10500), 130);
       particles = Array.from({ length: count }, () => new Particle());
     }
 
-    function triggerShockwave(cx = width / 2, cy = height / 2) {
+    function triggerShockwave(cx = width / 2, cy = height / 2, strength = 20) {
+      ripples.push({ x: cx, y: cy, r: 10, alpha: 0.75 });
       particles.forEach((p) => {
         const dx = p.x - cx;
         const dy = p.y - cy;
         const dist = Math.hypot(dx, dy) || 1;
-        if (dist < 420) {
-          const power = (1 - dist / 420) * 18;
+        if (dist < 460) {
+          const power = (1 - dist / 460) * strength;
           p.vx += (dx / dist) * power;
           p.vy += (dy / dist) * power;
         }
       });
     }
 
-    canvas.addEventListener('click', (e) => triggerShockwave(e.clientX, e.clientY));
+    // --- 6. PLAYGROUND CONTROLS ---
+    const radSlider = document.getElementById('radSlider');
+    const gravSlider = document.getElementById('gravSlider');
+    const linkSlider = document.getElementById('linkSlider');
 
-    // Controls
+    radSlider.addEventListener('input', (e) => {
+      forceRadius = Number(e.target.value);
+      document.getElementById('radVal').textContent = `${forceRadius}px`;
+    });
+
+    gravSlider.addEventListener('input', (e) => {
+      gravity = Number(e.target.value);
+      document.getElementById('gravVal').textContent = gravity.toFixed(2);
+    });
+
+    linkSlider.addEventListener('input', (e) => {
+      linkDist = Number(e.target.value);
+      document.getElementById('linkVal').textContent = `${linkDist}px`;
+    });
+
     document.querySelectorAll('.mode-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         mode = btn.dataset.mode;
+        playTone(410, 'sine', 0.07);
       });
     });
 
     document.getElementById('pulseBtn').addEventListener('click', () => {
-      triggerShockwave(width / 2, height / 2);
+      triggerShockwave(width / 2, height / 2, 24);
+      playTone(180, 'sawtooth', 0.16);
     });
 
-    const meshBtn = document.getElementById('meshBtn');
-    meshBtn.addEventListener('click', () => {
-      showMesh = !showMesh;
-      meshBtn.textContent = `MESH: ${showMesh ? 'ON' : 'OFF'}`;
-      meshBtn.classList.toggle('active', showMesh);
+    document.getElementById('spawnBtn').addEventListener('click', () => {
+      if (particles.length < 320) {
+        for (let i = 0; i < 30; i++) {
+          const p = new Particle(width / 2, height / 2, i % 2 === 0 ? 'cyan' : 'orange');
+          p.vx = (Math.random() - 0.5) * 16;
+          p.vy = (Math.random() - 0.5) * 16;
+          particles.push(p);
+        }
+      }
+      playTone(620, 'triangle', 0.09);
     });
 
-    // Animation Loop + FPS Counter
+    document.getElementById('chaosBtn').addEventListener('click', () => {
+      particles.forEach((p) => {
+        p.vx = (Math.random() - 0.5) * 32;
+        p.vy = (Math.random() - 0.5) * 32;
+      });
+      ripples.push({ x: width / 2, y: height / 2, r: 20, alpha: 0.9 });
+      playTone(140, 'square', 0.18);
+    });
+
+    const sfxBtn = document.getElementById('sfxBtn');
+    sfxBtn.addEventListener('click', () => {
+      sfxEnabled = !sfxEnabled;
+      sfxBtn.textContent = `SFX: ${sfxEnabled ? 'ON' : 'OFF'}`;
+      sfxBtn.classList.toggle('active', sfxEnabled);
+      if (sfxEnabled) playTone(520, 'sine', 0.08);
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      forceRadius = 210;
+      gravity = 0;
+      linkDist = 115;
+      radSlider.value = 210;
+      gravSlider.value = 0;
+      linkSlider.value = 115;
+      document.getElementById('radVal').textContent = '210px';
+      document.getElementById('gravVal').textContent = '0.00';
+      document.getElementById('linkVal').textContent = '115px';
+      initParticles();
+      playTone(300, 'sine', 0.08);
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        triggerShockwave(mouse.x, mouse.y, 22);
+        playTone(190, 'triangle', 0.14);
+      }
+    });
+
+    // --- 7. ANIMATION LOOP ---
     let lastTime = performance.now();
     let frames = 0;
-    const fpsHud = document.getElementById('fpsHud');
+    const statsHud = document.getElementById('statsHud');
 
     function animate(now) {
       frames++;
-      if (now - lastTime >= 500) {
-        fpsHud.textContent = `${Math.round((frames * 1000) / (now - lastTime))} FPS`;
+      if (now - lastTime >= 450) {
+        const fps = Math.round((frames * 1000) / (now - lastTime));
+        statsHud.textContent = `${fps} FPS // ${particles.length} NODES`;
         frames = 0;
         lastTime = now;
       }
 
       // Smooth cursor ring lag
-      ringPos.x += (mouse.x - ringPos.x) * 0.18;
-      ringPos.y += (mouse.y - ringPos.y) * 0.18;
+      ringPos.x += (mouse.x - ringPos.x) * 0.2;
+      ringPos.y += (mouse.y - ringPos.y) * 0.2;
       ring.style.left = `${ringPos.x}px`;
       ring.style.top = `${ringPos.y}px`;
 
-      // Motion trail fade
-      ctx.fillStyle = 'rgba(9, 9, 11, 0.35)';
+      // Hold mouse on canvas to spawn live trail nodes
+      if (mouse.down && particles.length < 340 && Math.random() < 0.45) {
+        particles.push(new Particle(mouse.x, mouse.y, 'cyan'));
+      }
+
+      // Motion trail clear
+      ctx.fillStyle = 'rgba(9, 9, 11, 0.34)';
       ctx.fillRect(0, 0, width, height);
 
+      // Draw expanding shockwave ripples
+      for (let r = ripples.length - 1; r >= 0; r--) {
+        const rip = ripples[r];
+        rip.r += 14;
+        rip.alpha *= 0.92;
+        ctx.beginPath();
+        ctx.arc(rip.x, rip.y, rip.r, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(255, 77, 0, ${rip.alpha})`;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        if (rip.alpha < 0.02) ripples.splice(r, 1);
+      }
+
+      // Update & draw particles + mesh
       for (let i = 0; i < particles.length; i++) {
         const p1 = particles[i];
         p1.update();
         p1.draw();
 
-        if (showMesh) {
+        if (linkDist > 0) {
           for (let j = i + 1; j < particles.length; j++) {
             const p2 = particles[j];
             const dist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
-            if (dist < 115) {
+            if (dist < linkDist) {
               ctx.beginPath();
               ctx.moveTo(p1.x, p1.y);
               ctx.lineTo(p2.x, p2.y);
-              const alpha = (1 - dist / 115) * 0.22;
-              ctx.strokeStyle = (p1.isAccent || p2.isAccent)
-                ? `rgba(255, 77, 0, ${alpha})`
-                : `rgba(255, 255, 255, ${alpha})`;
+              const alpha = (1 - dist / linkDist) * 0.24;
+              if (p1.type === 'orange' || p2.type === 'orange') {
+                ctx.strokeStyle = `rgba(255, 77, 0, ${alpha})`;
+              } else if (p1.type === 'cyan' || p2.type === 'cyan') {
+                ctx.strokeStyle = `rgba(0, 229, 255, ${alpha})`;
+              } else {
+                ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+              }
               ctx.lineWidth = 0.8;
               ctx.stroke();
             }
