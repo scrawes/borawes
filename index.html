@@ -1,28 +1,54 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BORAWES // YZAKADEMİ TEST — Playground</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Borawes — YZAKADEMİ TEST | Physics Playground</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Space+Grotesk:wght@400;600;700&display=swap');
-
     :root {
-      --bg: #09090b;
-      --surface: rgba(18, 19, 24, 0.65);
-      --surface-strong: rgba(26, 28, 36, 0.85);
-      --border: rgba(255, 255, 255, 0.11);
-      --text: #f4f4f6;
-      --muted: #8a8f98;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --spring: cubic-bezier(0.16, 1, 0.3, 1);
+
+      /* Dark Mode (Apple Obsidian Glass) */
+      --bg: #070709;
+      --glass: rgba(24, 24, 28, 0.72);
+      --glass-elevated: rgba(34, 34, 40, 0.84);
+      --glass-pill: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.12);
+      --border-inner: rgba(255, 255, 255, 0.14);
+      --text: #f5f5f7;
+      --text-secondary: #98989d;
+      --accent: #ff5e1a;
+      --accent-blue: #0a84ff;
+      --accent-green: #30d158;
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      --segment-bg: rgba(118, 118, 128, 0.24);
+      --segment-active: rgba(255, 255, 255, 0.16);
+    }
+
+    [data-theme="light"] {
+      --bg: #f2f2f7;
+      --glass: rgba(255, 255, 255, 0.76);
+      --glass-elevated: rgba(255, 255, 255, 0.9);
+      --glass-pill: rgba(0, 0, 0, 0.05);
+      --border: rgba(0, 0, 0, 0.09);
+      --border-inner: rgba(255, 255, 255, 0.9);
+      --text: #1d1d1f;
+      --text-secondary: #6e6e73;
       --accent: #ff4d00;
-      --accent-2: #00e5ff;
-      --accent-glow: rgba(255, 77, 0, 0.35);
+      --accent-blue: #007aff;
+      --accent-green: #34c759;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.1);
+      --segment-bg: rgba(118, 118, 128, 0.12);
+      --segment-active: #ffffff;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-tap-highlight-color: transparent;
       user-select: none;
     }
 
@@ -32,782 +58,1834 @@
       overflow: hidden;
       background-color: var(--bg);
       color: var(--text);
-      font-family: 'Space Grotesk', sans-serif;
-      cursor: none;
+      font-family: var(--font-sans);
+      transition: background-color 0.4s var(--spring), color 0.4s var(--spring);
     }
 
-    canvas#field {
+    canvas#simCanvas {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
+      display: block;
       z-index: 1;
+      touch-action: none;
     }
 
-    /* Subtle Grid & Grain */
-    .grid-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-      background-image: 
-        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-      background-size: 48px 48px;
-    }
-
-    /* Background Giant Watermark */
-    .watermark {
+    /* Subtle Background Brand Watermark */
+    .brand-watermark {
       position: fixed;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      z-index: 2;
+      z-index: 0;
       pointer-events: none;
-      font-size: clamp(4rem, 15vw, 13rem);
-      font-weight: 700;
+      text-align: center;
+      opacity: 0.032;
+    }
+
+    .brand-watermark .wm-main {
+      font-size: clamp(3.5rem, 13vw, 11rem);
+      font-weight: 800;
       letter-spacing: -0.04em;
-      color: rgba(255, 255, 255, 0.022);
-      white-space: nowrap;
+      line-height: 0.95;
     }
 
-    /* Custom Magnetic Cursor */
-    .cursor-dot,
-    .cursor-ring {
+    .brand-watermark .wm-sub {
+      font-family: var(--font-mono);
+      font-size: clamp(0.8rem, 2vw, 1.4rem);
+      letter-spacing: 0.35em;
+      margin-top: 8px;
+    }
+
+    /* Apple Floating Top Navigation Bar */
+    .top-nav {
       position: fixed;
-      top: 0;
-      left: 0;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      width: calc(100% - 32px);
+      max-width: 1120px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       pointer-events: none;
-      z-index: 999;
-      transform: translate(-50%, -50%);
     }
 
-    .cursor-dot {
+    .glass-pill {
+      pointer-events: auto;
+      background: var(--glass);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow), inset 0 1px 0 var(--border-inner);
+      border-radius: 999px;
+      transition: background 0.35s var(--spring), border-color 0.35s var(--spring), transform 0.25s var(--spring);
+    }
+
+    /* Brand Identity Pill */
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px 7px 10px;
+    }
+
+    .brand-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff5e1a, #ff2a5f);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: 0 2px 10px rgba(255, 94, 26, 0.4);
+    }
+
+    .brand-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-name {
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+    }
+
+    .yz-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(10, 132, 255, 0.16);
+      color: var(--accent-blue);
+      border: 1px solid rgba(10, 132, 255, 0.28);
+    }
+
+    /* Apple Segmented Control for Games */
+    .segmented-wrap {
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      position: relative;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .segmented-wrap::-webkit-scrollbar { display: none; }
+
+    .seg-btn {
+      position: relative;
+      z-index: 2;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 15px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.25s ease, background-color 0.25s ease, transform 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg-btn:hover {
+      color: var(--text);
+    }
+
+    .seg-btn.active {
+      color: var(--text);
+      background: var(--segment-active);
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    }
+
+    .seg-num {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      opacity: 0.65;
+    }
+
+    /* Right Controls Pill */
+    .right-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 6px 5px 12px;
+    }
+
+    .telemetry {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .live-dot {
       width: 6px;
       height: 6px;
-      background: var(--accent);
       border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 8px var(--accent-green);
     }
 
-    .cursor-ring {
-      width: 38px;
-      height: 38px;
-      border: 1px solid rgba(255, 77, 0, 0.7);
-      border-radius: 50%;
-      transition: width 0.18s ease, height 0.18s ease, border-color 0.18s ease, background 0.18s ease;
-    }
-
-    .cursor-ring.active {
-      width: 56px;
-      height: 56px;
-      border-color: var(--text);
-      background: rgba(255, 77, 0, 0.08);
-    }
-
-    .cursor-ring.pressing {
-      width: 24px;
-      height: 24px;
-      border-color: var(--accent-2);
-      background: rgba(0, 229, 255, 0.18);
-    }
-
-    /* HUD Corners */
-    .hud {
-      position: fixed;
-      z-index: 10;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-      pointer-events: none;
-    }
-
-    .hud-tl { top: 22px; left: 26px; display: flex; align-items: center; gap: 10px; }
-    .hud-tr { top: 22px; right: 26px; text-align: right; }
-    .hud-bl { bottom: 22px; left: 26px; }
-    .hud-br { bottom: 22px; right: 26px; text-align: right; }
-
-    .badge-yz {
-      color: var(--accent-2);
-      border: 1px solid rgba(0, 229, 255, 0.35);
-      background: rgba(0, 229, 255, 0.08);
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-weight: 600;
-    }
-
-    .status-dot {
-      display: inline-block;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 10px var(--accent);
-      animation: pulse 1.8s infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.85); }
-    }
-
-    /* Main 3D Playground Console */
-    .stage {
-      position: relative;
-      z-index: 5;
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      perspective: 1200px;
-      padding: 20px;
-      pointer-events: none;
-    }
-
-    .card {
-      pointer-events: auto;
-      position: relative;
-      width: 100%;
-      max-width: 580px;
-      padding: 32px 32px 28px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.72);
-      transform-style: preserve-3d;
-      transition: transform 0.12s ease-out;
-      overflow: hidden;
-    }
-
-    .card::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(
-        420px circle at var(--mx, 50%) var(--my, 50%),
-        rgba(255, 255, 255, 0.08),
-        transparent 60%
-      );
-      pointer-events: none;
-    }
-
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-
-    .tag {
+    .icon-btn {
+      border: none;
+      background: var(--glass-pill);
+      color: var(--text);
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      color: var(--accent);
-      border: 1px solid rgba(255, 77, 0, 0.4);
-      background: rgba(255, 77, 0, 0.1);
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-weight: 600;
+      transition: all 0.2s var(--spring);
     }
 
-    .tag-alt {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.06);
+    .icon-btn:hover {
+      background: var(--segment-active);
+      transform: scale(1.03);
+    }
+
+    .icon-btn.active {
+      background: var(--accent-blue);
+      color: #fff;
+    }
+
+    /* Apple Control Center / Settings Popover */
+    .settings-panel {
+      position: fixed;
+      top: 72px;
+      right: 16px;
+      z-index: 40;
+      width: 340px;
+      max-width: calc(100vw - 32px);
+      background: var(--glass-elevated);
+      backdrop-filter: blur(36px) saturate(190%);
+      -webkit-backdrop-filter: blur(36px) saturate(190%);
       border: 1px solid var(--border);
-      padding: 4px 10px;
-      border-radius: 999px;
+      box-shadow: var(--shadow), inset 0 1px 0 var(--border-inner);
+      border-radius: 24px;
+      padding: 18px;
+      opacity: 0;
+      transform: translateY(-12px) scale(0.96);
+      pointer-events: none;
+      transition: opacity 0.28s var(--spring), transform 0.34s var(--spring);
     }
 
-    h1 {
-      font-size: clamp(2.2rem, 5.5vw, 3.3rem);
-      font-weight: 700;
-      line-height: 1;
-      letter-spacing: -0.03em;
-      margin-bottom: 10px;
+    .settings-panel.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .panel-header {
       display: flex;
-      align-items: baseline;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-subtitle {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin: 12px 0 8px;
+    }
+
+    .setting-card {
+      background: var(--glass-pill);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
       gap: 12px;
     }
 
-    h1 span.sub {
-      font-family: 'JetBrains Mono', monospace;
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       font-size: 13px;
-      font-weight: 400;
-      color: var(--accent);
-      letter-spacing: 0.04em;
+      font-weight: 500;
     }
 
-    p.desc {
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.55;
-      margin-bottom: 22px;
+    /* Apple iOS Switch */
+    .apple-switch {
+      position: relative;
+      width: 44px;
+      height: 26px;
+      appearance: none;
+      -webkit-appearance: none;
+      background: rgba(120, 120, 128, 0.32);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.25s var(--spring);
+      outline: none;
+      flex-shrink: 0;
     }
 
-    /* Playground Sliders */
-    .sliders {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-bottom: 20px;
-      padding: 14px;
-      background: rgba(0, 0, 0, 0.28);
-      border: 1px solid var(--border);
-      border-radius: 14px;
+    .apple-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
+      transition: transform 0.28s var(--spring);
     }
 
-    .slider-box {
+    .apple-switch:checked {
+      background: var(--accent-green);
+    }
+
+    .apple-switch:checked::after {
+      transform: translateX(18px);
+    }
+
+    /* Apple Slider */
+    .slider-group {
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
 
-    .slider-head {
+    .slider-top {
       display: flex;
       justify-content: space-between;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10px;
-      color: var(--muted);
+      font-size: 12px;
     }
 
-    .slider-head span:last-child {
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    input[type="range"].apple-range {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(120, 120, 128, 0.28);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].apple-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].apple-range::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    /* Sub-mode Pills inside Settings */
+    .sub-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .sub-pill-btn {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .sub-pill-btn.active {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .panel-action-btn {
+      border: none;
+      background: var(--glass-pill);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 9px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .panel-action-btn:hover {
+      background: var(--segment-active);
+    }
+
+    .panel-action-btn.primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* Bottom Floating Dock (Contextual Controls & Hints) */
+    .bottom-dock {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px 7px 16px;
+      max-width: calc(100vw - 28px);
+    }
+
+    .hint-text {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hint-text strong {
       color: var(--text);
       font-weight: 600;
     }
 
-    input[type="range"] {
-      -webkit-appearance: none;
-      width: 100%;
-      height: 4px;
-      background: rgba(255, 255, 255, 0.14);
-      border-radius: 4px;
-      outline: none;
-      cursor: none;
+    .dock-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
     }
 
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 13px;
-      height: 13px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 10px var(--accent-glow);
-      cursor: none;
-      transition: transform 0.15s ease;
-    }
-
-    input[type="range"]::-webkit-slider-thumb:hover {
-      transform: scale(1.25);
-    }
-
-    /* Interactive Control Dock */
-    .controls {
+    .dock-actions {
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
+      align-items: center;
+      gap: 6px;
     }
 
-    button {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      letter-spacing: 0.04em;
+    .dock-btn {
+      border: none;
+      background: var(--glass-pill);
       color: var(--text);
-      background: rgba(255, 255, 255, 0.045);
-      border: 1px solid var(--border);
-      padding: 9px 12px;
-      border-radius: 10px;
-      cursor: none;
-      transition: all 0.18s ease;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s var(--spring);
     }
 
-    button:hover {
-      border-color: var(--accent);
-      background: rgba(255, 77, 0, 0.14);
+    .dock-btn:hover {
+      background: var(--segment-active);
       transform: translateY(-1px);
     }
 
-    button.active {
+    .dock-btn.accent {
       background: var(--accent);
-      border-color: var(--accent);
-      color: #09090b;
-      font-weight: 700;
-      box-shadow: 0 0 18px var(--accent-glow);
+      color: #fff;
+      font-weight: 600;
     }
 
-    button.cyan-btn:hover {
-      border-color: var(--accent-2);
-      background: rgba(0, 229, 255, 0.14);
-    }
-
-    button.cyan-btn.active {
-      background: var(--accent-2);
-      border-color: var(--accent-2);
-      color: #09090b;
-      font-weight: 700;
-      box-shadow: 0 0 18px rgba(0, 229, 255, 0.35);
-    }
-
-    @media (max-width: 640px) {
-      html, body, button, input[type="range"] { cursor: auto; }
-      .cursor-dot, .cursor-ring { display: none; }
-      .card { padding: 24px 18px; }
-      .sliders { grid-template-columns: 1fr; }
-      .hud-bl, .hud-br { display: none; }
+    @media (max-width: 860px) {
+      .top-nav {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .telemetry { display: none; }
+      .bottom-dock {
+        flex-direction: column;
+        border-radius: 20px;
+        padding: 10px 14px;
+        gap: 8px;
+      }
+      .dock-divider { display: none; }
+      .hint-text { font-size: 11px; white-space: normal; text-align: center; }
     }
   </style>
 </head>
 <body>
 
-  <canvas id="field"></canvas>
-  <div class="grid-overlay"></div>
-  <div class="watermark">BORAWES</div>
+  <canvas id="simCanvas"></canvas>
 
-  <div class="cursor-dot" id="cursorDot"></div>
-  <div class="cursor-ring" id="cursorRing"></div>
-
-  <!-- HUD Telemetry -->
-  <div class="hud hud-tl">
-    <span><span class="status-dot"></span>BORAWES // PLAYGROUND</span>
-    <span class="badge-yz">YZAKADEMİ TEST</span>
+  <!-- Subtle Background Identity -->
+  <div class="brand-watermark">
+    <div class="wm-main">BORAWES</div>
+    <div class="wm-sub">YZAKADEMİ TEST // LAB</div>
   </div>
-  <div class="hud hud-tr" id="statsHud">60 FPS // 110 NODES</div>
-  <div class="hud hud-bl" id="coordHud">X: 0000 // Y: 0000</div>
-  <div class="hud hud-br">[CLICK] BLAST • [HOLD] DRAW GRAVITY • [SPACE] PULSE</div>
 
-  <!-- Central 3D Interactive Playground Card -->
-  <main class="stage">
-    <section class="card" id="tiltCard">
-      <div class="top-bar">
-        <div class="tag">YZAKADEMİ TEST // SANDBOX v2.0</div>
-        <div class="tag-alt">@BORAWES</div>
+  <!-- Apple Floating Top Bar -->
+  <header class="top-nav">
+    <div class="glass-pill brand-pill">
+      <div class="brand-avatar">B</div>
+      <div class="brand-info">
+        <span class="brand-name">Borawes</span>
+        <span class="yz-badge">YZAKADEMİ TEST</span>
       </div>
+    </div>
 
-      <h1>
-        <span class="scramble" data-text="BORAWES.">BORAWES.</span>
-        <span class="sub">// LAB</span>
-      </h1>
-      <p class="desc">
-        Parçacık fiziği, yerçekimi alanları, canlı dalga boyları ve anlık düğüm üretimiyle oynayabileceğin deneysel <strong>YZAKADEMİ TEST</strong> alanı.
-      </p>
+    <nav class="glass-pill segmented-wrap" id="gameSwitcher">
+      <button class="seg-btn active" data-game="kinetic"><span class="seg-num">01</span> Kinetic Field</button>
+      <button class="seg-btn" data-game="orbit"><span class="seg-num">02</span> Gravity Orbit</button>
+      <button class="seg-btn" data-game="cloth"><span class="seg-num">03</span> Silk Cloth</button>
+      <button class="seg-btn" data-game="bounce"><span class="seg-num">04</span> Harmonic Bounce</button>
+    </nav>
 
-      <!-- Live Physics Sliders -->
-      <div class="sliders">
-        <div class="slider-box">
-          <div class="slider-head"><span>FORCE RADIUS</span><span id="radVal">210px</span></div>
-          <input type="range" id="radSlider" min="80" max="420" value="210" />
-        </div>
-        <div class="slider-box">
-          <div class="slider-head"><span>GRAVITY</span><span id="gravVal">0.00</span></div>
-          <input type="range" id="gravSlider" min="-0.35" max="0.45" step="0.05" value="0" />
-        </div>
-        <div class="slider-box">
-          <div class="slider-head"><span>LINK DIST</span><span id="linkVal">115px</span></div>
-          <input type="range" id="linkSlider" min="0" max="200" value="115" />
-        </div>
+    <div class="glass-pill right-actions">
+      <div class="telemetry">
+        <span class="live-dot"></span>
+        <span id="fpsCounter">60 FPS</span>
       </div>
+      <button class="icon-btn" id="settingsToggle" aria-label="Ayarlar">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line>
+          <line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line>
+          <line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line>
+          <line x1="17" y1="16" x2="23" y2="16"></line>
+        </svg>
+        <span>Ayarlar</span>
+      </button>
+    </div>
+  </header>
 
-      <!-- Playground Toys & Modes -->
-      <div class="controls">
-        <button class="mode-btn active" data-mode="repel">REPEL</button>
-        <button class="mode-btn" data-mode="attract">ATTRACT</button>
-        <button class="mode-btn" data-mode="orbit">VORTEX</button>
-        <button id="pulseBtn">SHOCKWAVE</button>
-        <button id="spawnBtn" class="cyan-btn">+30 SPAWN</button>
-        <button id="chaosBtn" class="cyan-btn">CHAOS</button>
-        <button id="sfxBtn">SFX: OFF</button>
-        <button id="resetBtn">RESET</button>
+  <!-- Apple Control Center / Settings Drawer -->
+  <aside class="settings-panel" id="settingsPanel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">Denetim Merkezi</div>
+        <div class="panel-subtitle">BORAWES // YZAKADEMİ TEST</div>
       </div>
-    </section>
-  </main>
+      <button class="icon-btn" id="closeSettings" style="padding: 0 9px; height: 26px; font-size: 12px;">✕</button>
+    </div>
+
+    <div class="section-label">Sistem & Görünüm</div>
+    <div class="setting-card">
+      <div class="setting-row">
+        <span>Açık Tema (Apple Light)</span>
+        <input type="checkbox" class="apple-switch" id="themeSwitch" />
+      </div>
+      <div class="setting-row">
+        <span>Synthesizer Ses Efektleri</span>
+        <input type="checkbox" class="apple-switch" id="sfxSwitch" />
+      </div>
+      <div class="slider-group">
+        <div class="slider-top">
+          <span>Hareket İzi (Motion Trail)</span>
+          <span class="slider-val" id="trailVal">72%</span>
+        </div>
+        <input type="range" class="apple-range" id="trailSlider" min="10" max="95" value="72" />
+      </div>
+    </div>
+
+    <div class="section-label" id="dynamicSectionTitle">Aktif Oyun Ayarları</div>
+    <div class="setting-card" id="dynamicControls">
+      <!-- Injected dynamically per physics game -->
+    </div>
+  </aside>
+
+  <!-- Bottom Contextual Dock -->
+  <footer class="glass-pill bottom-dock">
+    <div class="hint-text" id="dockHint">Yükleniyor...</div>
+    <div class="dock-divider"></div>
+    <div class="dock-actions" id="dockActions"></div>
+  </footer>
 
   <script>
-    // --- 1. SUBTLE WEB AUDIO SYNTH (PLAYGROUND FEEDBACK) ---
-    let sfxEnabled = false;
-    let audioCtx = null;
+    // =========================================================================
+    // 1. CORE SYSTEM, AUDIO SYNTH & THEME STATE
+    // =========================================================================
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    function playTone(freq = 320, type = 'sine', duration = 0.08) {
-      if (!sfxEnabled) return;
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.45, audioCtx.currentTime + duration);
-      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
+    const appState = {
+      theme: 'dark',
+      sfx: false,
+      trailAlpha: 0.28, // derived from trailSlider
+      activeGame: 'kinetic'
+    };
+
+    // Pentatonic Web Audio Synth for tactile feedback
+    let audioCtx = null;
+    const scaleNotes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+
+    function playSynth(freq = 392, type = 'sine', duration = 0.12, gainPeak = 0.055) {
+      if (!appState.sfx) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(45, freq * 0.55), audioCtx.currentTime + duration);
+        gain.gain.setValueAtTime(gainPeak, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
     }
 
-    // --- 2. CUSTOM CURSOR & POINTER STATE ---
-    const dot = document.getElementById('cursorDot');
-    const ring = document.getElementById('cursorRing');
-    const coordHud = document.getElementById('coordHud');
+    function getPalette() {
+      return appState.theme === 'dark'
+        ? {
+            bgRgb: '7, 7, 9',
+            primary: '#ff5e1a',
+            secondary: '#0a84ff',
+            tertiary: '#30d158',
+            node: 'rgba(245, 245, 247, 0.78)',
+            line: '255, 255, 255',
+            accentLine: '255, 94, 26',
+            cyanLine: '10, 132, 255'
+          }
+        : {
+            bgRgb: '242, 242, 247',
+            primary: '#ff4d00',
+            secondary: '#007aff',
+            tertiary: '#28cd41',
+            node: 'rgba(29, 29, 31, 0.75)',
+            line: '29, 29, 31',
+            accentLine: '255, 77, 0',
+            cyanLine: '0, 122, 255'
+          };
+    }
 
-    let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2, active: false, down: false };
-    let ringPos = { x: mouse.x, y: mouse.y };
+    // Unified Pointer State
+    const pointer = {
+      x: width / 2,
+      y: height / 2,
+      px: width / 2,
+      py: height / 2,
+      down: false,
+      button: 0,
+      active: false
+    };
 
-    window.addEventListener('mousemove', (e) => {
-      mouse.x = e.clientX;
-      mouse.y = e.clientY;
-      mouse.active = true;
+    // =========================================================================
+    // 2. GAME 01: KINETIC FIELD (Particle & Force Mesh)
+    // =========================================================================
+    const KineticGame = {
+      name: 'Kinetic Field',
+      mode: 'repel', // repel | attract | vortex
+      radius: 210,
+      gravity: 0,
+      linkDist: 115,
+      particles: [],
+      ripples: [],
 
-      dot.style.left = `${mouse.x}px`;
-      dot.style.top = `${mouse.y}px`;
-      coordHud.textContent = `X: ${String(Math.round(mouse.x)).padStart(4, '0')} // Y: ${String(Math.round(mouse.y)).padStart(4, '0')}`;
-    });
+      init() {
+        const count = Math.min(Math.floor((width * height) / 10000), 135);
+        this.particles = Array.from({ length: count }, () => this.createParticle());
+        this.ripples = [];
+      },
 
-    window.addEventListener('mousedown', (e) => {
-      if (e.target.closest('.card')) return;
-      mouse.down = true;
-      ring.classList.add('pressing');
-      triggerShockwave(e.clientX, e.clientY, 14);
-      playTone(240, 'triangle', 0.14);
-    });
+      createParticle(x, y, forceColor) {
+        const r = Math.random();
+        return {
+          x: x ?? Math.random() * width,
+          y: y ?? Math.random() * height,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: (Math.random() - 0.5) * 1.4,
+          size: Math.random() * 2.2 + 1.2,
+          colorType: forceColor || (r < 0.16 ? 'primary' : r < 0.28 ? 'secondary' : 'node')
+        };
+      },
 
-    window.addEventListener('mouseup', () => {
-      mouse.down = false;
-      ring.classList.remove('pressing');
-    });
+      onPointerDown(x, y) {
+        this.ripples.push({ x, y, r: 8, alpha: 0.75 });
+        this.shockwave(x, y, 16);
+        playSynth(261.63, 'triangle', 0.14);
+      },
 
-    document.querySelectorAll('button, input, .card').forEach((el) => {
-      el.addEventListener('mouseenter', () => ring.classList.add('active'));
-      el.addEventListener('mouseleave', () => ring.classList.remove('active'));
-    });
+      shockwave(cx = width / 2, cy = height / 2, power = 20) {
+        this.ripples.push({ x: cx, y: cy, r: 12, alpha: 0.8 });
+        for (const p of this.particles) {
+          const dx = p.x - cx;
+          const dy = p.y - cy;
+          const dist = Math.hypot(dx, dy) || 1;
+          if (dist < 440) {
+            const f = (1 - dist / 440) * power;
+            p.vx += (dx / dist) * f;
+            p.vy += (dy / dist) * f;
+          }
+        }
+      },
 
-    // --- 3. 3D TILT CARD ---
-    const card = document.getElementById('tiltCard');
-    card.addEventListener('mousemove', (e) => {
-      const rect = card.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      card.style.setProperty('--mx', `${x}px`);
-      card.style.setProperty('--my', `${y}px`);
+      spawnBurst() {
+        if (this.particles.length > 300) this.particles.splice(0, 35);
+        for (let i = 0; i < 30; i++) {
+          const p = this.createParticle(width / 2, height / 2, i % 2 === 0 ? 'primary' : 'secondary');
+          const a = Math.random() * Math.PI * 2;
+          const spd = Math.random() * 12 + 3;
+          p.vx = Math.cos(a) * spd;
+          p.vy = Math.sin(a) * spd;
+          this.particles.push(p);
+        }
+        playSynth(523.25, 'sine', 0.1);
+      },
 
-      const rotateY = ((x / rect.width) - 0.5) * 11;
-      const rotateX = ((y / rect.height) - 0.5) * -11;
-      card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
-    });
+      update() {
+        if (pointer.down && this.particles.length < 320 && Math.random() < 0.45) {
+          this.particles.push(this.createParticle(pointer.x, pointer.y, 'secondary'));
+        }
 
-    card.addEventListener('mouseleave', () => {
-      card.style.transform = `rotateX(0deg) rotateY(0deg)`;
-    });
+        const activeRad = pointer.down ? this.radius * 1.4 : this.radius;
 
-    // --- 4. SCRAMBLE TYPOGRAPHY ---
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#*+';
-    document.querySelectorAll('.scramble').forEach((el) => {
-      const original = el.dataset.text;
-      const runScramble = () => {
-        let iteration = 0;
-        clearInterval(el._interval);
-        el._interval = setInterval(() => {
-          el.textContent = original
-            .split('')
-            .map((char, idx) => {
-              if (char === ' ' || char === '.') return char;
-              if (idx < iteration) return original[idx];
-              return chars[Math.floor(Math.random() * chars.length)];
-            })
-            .join('');
-          if (iteration >= original.length) clearInterval(el._interval);
-          iteration += 0.35;
-        }, 28);
-      };
-      el.addEventListener('mouseenter', () => {
-        runScramble();
-        playTone(520, 'sine', 0.06);
+        for (const p of this.particles) {
+          if (pointer.active) {
+            const dx = pointer.x - p.x;
+            const dy = pointer.y - p.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            if (dist < activeRad) {
+              const force = (activeRad - dist) / activeRad;
+              const angle = Math.atan2(dy, dx);
+              const mult = pointer.down ? 1.45 : 1;
+
+              if (this.mode === 'repel') {
+                p.vx -= Math.cos(angle) * force * 0.95 * mult;
+                p.vy -= Math.sin(angle) * force * 0.95 * mult;
+              } else if (this.mode === 'attract') {
+                p.vx += Math.cos(angle) * force * 0.65 * mult;
+                p.vy += Math.sin(angle) * force * 0.65 * mult;
+              } else if (this.mode === 'vortex') {
+                p.vx += (-Math.sin(angle) * 0.9 + Math.cos(angle) * 0.16) * force * mult;
+                p.vy += (Math.cos(angle) * 0.9 + Math.sin(angle) * 0.16) * force * mult;
+              }
+            }
+          }
+
+          p.vy += this.gravity;
+          p.vx *= 0.955;
+          p.vy *= 0.955;
+          p.x += p.vx + (Math.random() - 0.5) * 0.16;
+          p.y += p.vy + (Math.random() - 0.5) * 0.16;
+
+          if (this.gravity !== 0) {
+            if (p.y > height - p.size) { p.y = height - p.size; p.vy *= -0.78; }
+            if (p.y < p.size) { p.y = p.size; p.vy *= -0.78; }
+            if (p.x < 0) p.x = width;
+            if (p.x > width) p.x = 0;
+          } else {
+            if (p.x < 0) p.x = width;
+            if (p.x > width) p.x = 0;
+            if (p.y < 0) p.y = height;
+            if (p.y > height) p.y = 0;
+          }
+        }
+      },
+
+      draw() {
+        const pal = getPalette();
+
+        // Ripples
+        for (let i = this.ripples.length - 1; i >= 0; i--) {
+          const rip = this.ripples[i];
+          rip.r += 13;
+          rip.alpha *= 0.92;
+          ctx.beginPath();
+          ctx.arc(rip.x, rip.y, rip.r, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(${pal.accentLine}, ${rip.alpha})`;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          if (rip.alpha < 0.02) this.ripples.splice(i, 1);
+        }
+
+        // Mesh & Nodes
+        const len = this.particles.length;
+        for (let i = 0; i < len; i++) {
+          const p1 = this.particles[i];
+          ctx.beginPath();
+          ctx.arc(p1.x, p1.y, p1.size, 0, Math.PI * 2);
+          ctx.fillStyle = p1.colorType === 'primary' ? pal.primary : p1.colorType === 'secondary' ? pal.secondary : pal.node;
+          ctx.fill();
+
+          if (this.linkDist > 0) {
+            for (let j = i + 1; j < len; j++) {
+              const p2 = this.particles[j];
+              const d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+              if (d < this.linkDist) {
+                const a = (1 - d / this.linkDist) * 0.24;
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                if (p1.colorType === 'primary' || p2.colorType === 'primary') {
+                  ctx.strokeStyle = `rgba(${pal.accentLine}, ${a})`;
+                } else if (p1.colorType === 'secondary' || p2.colorType === 'secondary') {
+                  ctx.strokeStyle = `rgba(${pal.cyanLine}, ${a})`;
+                } else {
+                  ctx.strokeStyle = `rgba(${pal.line}, ${a})`;
+                }
+                ctx.lineWidth = 0.85;
+                ctx.stroke();
+              }
+            }
+          }
+        }
+      },
+
+      getDockHTML() {
+        return {
+          hint: '<strong>İmleç:</strong> Alanı yönlendir • <strong>Tıkla & Tut:</strong> Şok dalgası + yeni düğümler',
+          actions: `
+            <button class="dock-btn accent" onclick="KineticGame.shockwave(width/2, height/2, 24); playSynth(196,'sawtooth',0.15)">Shockwave</button>
+            <button class="dock-btn" onclick="KineticGame.spawnBurst()">+30 Düğüm</button>
+            <button class="dock-btn" onclick="KineticGame.init()">Sıfırla</button>
+          `
+        };
+      },
+
+      getSettingsHTML() {
+        return `
+          <div class="sub-pills">
+            <button class="sub-pill-btn ${this.mode === 'repel' ? 'active' : ''}" data-kmode="repel">İtme</button>
+            <button class="sub-pill-btn ${this.mode === 'attract' ? 'active' : ''}" data-kmode="attract">Çekme</button>
+            <button class="sub-pill-btn ${this.mode === 'vortex' ? 'active' : ''}" data-kmode="vortex">Girdap</button>
+          </div>
+          <div class="slider-group">
+            <div class="slider-top"><span>Etki Yarıçapı</span><span class="slider-val" id="kRadV">${this.radius}px</span></div>
+            <input type="range" class="apple-range" id="kRadS" min="80" max="420" value="${this.radius}" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-top"><span>Yerçekimi</span><span class="slider-val" id="kGravV">${this.gravity.toFixed(2)}</span></div>
+            <input type="range" class="apple-range" id="kGravS" min="-0.35" max="0.45" step="0.05" value="${this.gravity}" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-top"><span>Ağ Bağ Mesafesi</span><span class="slider-val" id="kLinkV">${this.linkDist}px</span></div>
+            <input type="range" class="apple-range" id="kLinkS" min="0" max="200" value="${this.linkDist}" />
+          </div>
+        `;
+      },
+
+      bindSettings() {
+        document.querySelectorAll('[data-kmode]').forEach(btn => {
+          btn.onclick = () => {
+            this.mode = btn.dataset.kmode;
+            renderDynamicUI();
+            playSynth(440, 'sine', 0.07);
+          };
+        });
+        document.getElementById('kRadS').oninput = e => {
+          this.radius = +e.target.value;
+          document.getElementById('kRadV').textContent = `${this.radius}px`;
+        };
+        document.getElementById('kGravS').oninput = e => {
+          this.gravity = +e.target.value;
+          document.getElementById('kGravV').textContent = this.gravity.toFixed(2);
+        };
+        document.getElementById('kLinkS').oninput = e => {
+          this.linkDist = +e.target.value;
+          document.getElementById('kLinkV').textContent = `${this.linkDist}px`;
+        };
+      }
+    };
+
+    // =========================================================================
+    // 3. GAME 02: GRAVITY ORBIT (N-Body Slingshot & Solar Sandbox)
+    // =========================================================================
+    const OrbitGame = {
+      name: 'Gravity Orbit',
+      G: 0.42,
+      collisions: true,
+      blackHoleMode: false,
+      preset: 'solar', // solar | binary | belt
+      bodies: [],
+      sparks: [],
+      slingshot: null,
+
+      init() {
+        this.sparks = [];
+        this.slingshot = null;
+        this.loadPreset(this.preset);
+      },
+
+      loadPreset(type) {
+        this.preset = type;
+        this.bodies = [];
+        const cx = width / 2;
+        const cy = height / 2;
+
+        if (type === 'solar') {
+          // Central Sun
+          this.bodies.push({ x: cx, y: cy, vx: 0, vy: 0, mass: 2600, r: 22, color: '#ff9f0a', fixed: true, trail: [] });
+          const orbits = [
+            { dist: 110, mass: 18, r: 5.5, color: '#0a84ff' },
+            { dist: 175, mass: 32, r: 7.5, color: '#30d158' },
+            { dist: 245, mass: 45, r: 9, color: '#ff5e1a' },
+            { dist: 325, mass: 24, r: 6.5, color: '#bf5af2' }
+          ];
+          orbits.forEach((o, idx) => {
+            const angle = (idx * Math.PI) / 1.7;
+            const v = Math.sqrt((this.G * 2600) / o.dist);
+            this.bodies.push({
+              x: cx + Math.cos(angle) * o.dist,
+              y: cy + Math.sin(angle) * o.dist,
+              vx: -Math.sin(angle) * v,
+              vy: Math.cos(angle) * v,
+              mass: o.mass,
+              r: o.r,
+              color: o.color,
+              fixed: false,
+              trail: []
+            });
+          });
+        } else if (type === 'binary') {
+          const sep = 95;
+          const starMass = 1600;
+          const v = Math.sqrt((this.G * starMass) / (4 * sep));
+          this.bodies.push({ x: cx - sep, y: cy, vx: 0, vy: -v, mass: starMass, r: 17, color: '#ff5e1a', fixed: false, trail: [] });
+          this.bodies.push({ x: cx + sep, y: cy, vx: 0, vy: v, mass: starMass, r: 17, color: '#0a84ff', fixed: false, trail: [] });
+          for (let i = 0; i < 4; i++) {
+            const d = 240 + i * 42;
+            const ov = Math.sqrt((this.G * starMass * 2) / d);
+            this.bodies.push({ x: cx, y: cy - d, vx: ov, vy: 0, mass: 14, r: 5, color: '#30d158', fixed: false, trail: [] });
+          }
+        } else if (type === 'belt') {
+          this.bodies.push({ x: cx, y: cy, vx: 0, vy: 0, mass: 3000, r: 24, color: '#bf5af2', fixed: true, trail: [] });
+          const colors = ['#0a84ff', '#30d158', '#ff9f0a', '#ff375f', '#64d2ff'];
+          for (let i = 0; i < 28; i++) {
+            const dist = 120 + Math.random() * 220;
+            const angle = Math.random() * Math.PI * 2;
+            const v = Math.sqrt((this.G * 3000) / dist) * (0.94 + Math.random() * 0.12);
+            this.bodies.push({
+              x: cx + Math.cos(angle) * dist,
+              y: cy + Math.sin(angle) * dist,
+              vx: -Math.sin(angle) * v,
+              vy: Math.cos(angle) * v,
+              mass: 10 + Math.random() * 16,
+              r: 3.5 + Math.random() * 3,
+              color: colors[i % colors.length],
+              fixed: false,
+              trail: []
+            });
+          }
+        }
+      },
+
+      onPointerDown(x, y) {
+        this.slingshot = { sx: x, sy: y, cx: x, cy: y };
+      },
+
+      onPointerMove(x, y) {
+        if (this.slingshot) {
+          this.slingshot.cx = x;
+          this.slingshot.cy = y;
+        }
+      },
+
+      onPointerUp(x, y) {
+        if (!this.slingshot) return;
+        const vx = (this.slingshot.sx - x) * 0.045;
+        const vy = (this.slingshot.sy - y) * 0.045;
+        const colors = ['#0a84ff', '#30d158', '#ff5e1a', '#bf5af2', '#ffd60a'];
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        this.bodies.push({
+          x: this.slingshot.sx,
+          y: this.slingshot.sy,
+          vx,
+          vy,
+          mass: this.blackHoleMode ? 2400 : 28,
+          r: this.blackHoleMode ? 16 : 7,
+          color: this.blackHoleMode ? '#000000' : color,
+          isBlackHole: this.blackHoleMode,
+          fixed: false,
+          trail: []
+        });
+        this.slingshot = null;
+        playSynth(this.blackHoleMode ? 130.81 : 440, 'sine', 0.15);
+      },
+
+      spawnBurst(x, y, color, count = 14) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const s = Math.random() * 4.5 + 1;
+          this.sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, alpha: 1, color });
+        }
+      },
+
+      update() {
+        const n = this.bodies.length;
+        // Gravitational forces
+        for (let i = 0; i < n; i++) {
+          const b1 = this.bodies[i];
+          if (b1.fixed) continue;
+          let ax = 0, ay = 0;
+          for (let j = 0; j < n; j++) {
+            if (i === j) continue;
+            const b2 = this.bodies[j];
+            const dx = b2.x - b1.x;
+            const dy = b2.y - b1.y;
+            const distSq = dx * dx + dy * dy + 420; // softening
+            const dist = Math.sqrt(distSq);
+            const f = (this.G * b2.mass) / distSq;
+            ax += (dx / dist) * f;
+            ay += (dy / dist) * f;
+          }
+          b1.vx += ax;
+          b1.vy += ay;
+        }
+
+        // Move & record trails
+        for (const b of this.bodies) {
+          if (!b.fixed) {
+            b.x += b.vx;
+            b.y += b.vy;
+            b.trail.push({ x: b.x, y: b.y });
+            if (b.trail.length > 48) b.trail.shift();
+          }
+        }
+
+        // Collisions & Merging
+        if (this.collisions) {
+          for (let i = this.bodies.length - 1; i >= 0; i--) {
+            for (let j = i - 1; j >= 0; j--) {
+              const a = this.bodies[i];
+              const b = this.bodies[j];
+              if (!a || !b) continue;
+              const dist = Math.hypot(a.x - b.x, a.y - b.y);
+              if (dist < a.r + b.r) {
+                const big = a.mass >= b.mass ? a : b;
+                const small = a.mass >= b.mass ? b : a;
+                const smallIdx = a.mass >= b.mass ? j : i;
+
+                this.spawnBurst(small.x, small.y, small.color, 16);
+                playSynth(196, 'triangle', 0.14);
+
+                if (!big.fixed) {
+                  big.vx = (big.vx * big.mass + small.vx * small.mass) / (big.mass + small.mass);
+                  big.vy = (big.vy * big.mass + small.vy * small.mass) / (big.mass + small.mass);
+                  big.mass += small.mass * 0.7;
+                  big.r = Math.min(34, Math.cbrt(big.r ** 3 + small.r ** 3));
+                }
+                this.bodies.splice(smallIdx, 1);
+                break;
+              }
+            }
+          }
+        }
+
+        // Sparks
+        for (let i = this.sparks.length - 1; i >= 0; i--) {
+          const s = this.sparks[i];
+          s.x += s.vx;
+          s.y += s.vy;
+          s.alpha *= 0.93;
+          if (s.alpha < 0.03) this.sparks.splice(i, 1);
+        }
+      },
+
+      draw() {
+        // Draw trails
+        for (const b of this.bodies) {
+          if (b.trail.length > 1) {
+            ctx.beginPath();
+            ctx.moveTo(b.trail[0].x, b.trail[0].y);
+            for (let i = 1; i < b.trail.length; i++) {
+              ctx.lineTo(b.trail[i].x, b.trail[i].y);
+            }
+            ctx.strokeStyle = b.isBlackHole ? '#bf5af2' : b.color;
+            ctx.globalAlpha = 0.35;
+            ctx.lineWidth = Math.max(1.2, b.r * 0.32);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+        }
+
+        // Draw bodies
+        for (const b of this.bodies) {
+          ctx.save();
+          if (b.fixed || b.mass > 1000) {
+            ctx.shadowBlur = 28;
+            ctx.shadowColor = b.isBlackHole ? '#bf5af2' : b.color;
+          }
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.fillStyle = b.color;
+          ctx.fill();
+          if (b.isBlackHole) {
+            ctx.strokeStyle = '#bf5af2';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Draw sparks
+        for (const s of this.sparks) {
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, 2, 0, Math.PI * 2);
+          ctx.fillStyle = s.color;
+          ctx.globalAlpha = s.alpha;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        // Draw Slingshot Aim Line
+        if (this.slingshot) {
+          const { sx, sy, cx, cy } = this.slingshot;
+          const dx = sx - cx;
+          const dy = sy - cy;
+
+          ctx.beginPath();
+          ctx.arc(sx, sy, this.blackHoleMode ? 16 : 7, 0, Math.PI * 2);
+          ctx.fillStyle = this.blackHoleMode ? '#bf5af2' : '#0a84ff';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx + dx, sy + dy);
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = '#0a84ff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      },
+
+      getDockHTML() {
+        return {
+          hint: '<strong>Sürükle & Bırak:</strong> Yörüngeye yeni gezegen fırlat • Çarpışmalar kütle birleştirir',
+          actions: `
+            <button class="dock-btn ${this.preset === 'solar' ? 'accent' : ''}" onclick="OrbitGame.loadPreset('solar'); renderDynamicUI()">Güneş Sistemi</button>
+            <button class="dock-btn ${this.preset === 'binary' ? 'accent' : ''}" onclick="OrbitGame.loadPreset('binary'); renderDynamicUI()">İkili Yıldız</button>
+            <button class="dock-btn ${this.preset === 'belt' ? 'accent' : ''}" onclick="OrbitGame.loadPreset('belt'); renderDynamicUI()">Asteroit Kuşağı</button>
+          `
+        };
+      },
+
+      getSettingsHTML() {
+        return `
+          <div class="setting-row">
+            <span>Kara Delik Fırlatma Modu</span>
+            <input type="checkbox" class="apple-switch" id="oBlackHole" ${this.blackHoleMode ? 'checked' : ''} />
+          </div>
+          <div class="setting-row">
+            <span>Gezegen Birleşmesi (Çarpışma)</span>
+            <input type="checkbox" class="apple-switch" id="oColl" ${this.collisions ? 'checked' : ''} />
+          </div>
+          <div class="slider-group">
+            <div class="slider-top"><span>Kütle Çekim Sabiti (G)</span><span class="slider-val" id="oGravV">${this.G.toFixed(2)}</span></div>
+            <input type="range" class="apple-range" id="oGravS" min="0.1" max="1.0" step="0.05" value="${this.G}" />
+          </div>
+          <div class="action-grid">
+            <button class="panel-action-btn primary" onclick="OrbitGame.init()">Sistemi Yenile</button>
+            <button class="panel-action-btn" onclick="OrbitGame.bodies = OrbitGame.bodies.filter(b => b.fixed)">Yörüngeleri Temizle</button>
+          </div>
+        `;
+      },
+
+      bindSettings() {
+        document.getElementById('oBlackHole').onchange = e => { this.blackHoleMode = e.target.checked; };
+        document.getElementById('oColl').onchange = e => { this.collisions = e.target.checked; };
+        document.getElementById('oGravS').oninput = e => {
+          this.G = +e.target.value;
+          document.getElementById('oGravV').textContent = this.G.toFixed(2);
+        };
+      }
+    };
+
+    // =========================================================================
+    // 4. GAME 03: SILK CLOTH (Verlet Integration & Tearable Mesh)
+    // =========================================================================
+    const ClothGame = {
+      name: 'Silk Cloth',
+      points: [],
+      sticks: [],
+      gravity: 0.42,
+      wind: 0.12,
+      tearMode: false,
+      grabbedPoint: null,
+      time: 0,
+
+      init() {
+        this.points = [];
+        this.sticks = [];
+        this.grabbedPoint = null;
+
+        const spacing = width < 640 ? 20 : 26;
+        const cols = Math.min(34, Math.floor((width * 0.72) / spacing));
+        const rows = Math.min(18, Math.floor((height * 0.56) / spacing));
+        const startX = (width - (cols - 1) * spacing) / 2;
+        const startY = Math.max(92, height * 0.15);
+
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            const px = startX + x * spacing;
+            const py = startY + y * spacing;
+            const pinned = y === 0 && (x % 3 === 0 || x === cols - 1);
+            this.points.push({ x: px, y: py, oldx: px, oldy: py, pinned });
+
+            const idx = y * cols + x;
+            if (x > 0) {
+              this.sticks.push({ p1: this.points[idx - 1], p2: this.points[idx], len: spacing, active: true, stress: 0 });
+            }
+            if (y > 0) {
+              this.sticks.push({ p1: this.points[idx - cols], p2: this.points[idx], len: spacing, active: true, stress: 0 });
+            }
+          }
+        }
+      },
+
+      onPointerDown(x, y) {
+        if (this.tearMode) {
+          this.cutNear(x, y, 26);
+          return;
+        }
+        let nearest = null;
+        let minD = 42;
+        for (const p of this.points) {
+          const d = Math.hypot(p.x - x, p.y - y);
+          if (d < minD) { minD = d; nearest = p; }
+        }
+        this.grabbedPoint = nearest;
+      },
+
+      onPointerMove(x, y) {
+        if (pointer.down && this.tearMode) {
+          this.cutNear(x, y, 24);
+        }
+      },
+
+      onPointerUp() {
+        this.grabbedPoint = null;
+      },
+
+      cutNear(x, y, radius) {
+        let cutCount = 0;
+        for (const s of this.sticks) {
+          if (!s.active) continue;
+          const mx = (s.p1.x + s.p2.x) * 0.5;
+          const my = (s.p1.y + s.p2.y) * 0.5;
+          if (Math.hypot(mx - x, my - y) < radius) {
+            s.active = false;
+            cutCount++;
+          }
+        }
+        if (cutCount > 0) playSynth(587.33, 'triangle', 0.06, 0.04);
+      },
+
+      update() {
+        this.time += 0.035;
+        const breeze = Math.sin(this.time) * this.wind + Math.cos(this.time * 0.6) * (this.wind * 0.5);
+
+        for (const p of this.points) {
+          if (p.pinned) continue;
+          if (p === this.grabbedPoint && pointer.down) {
+            p.x = pointer.x;
+            p.y = pointer.y;
+            p.oldx = pointer.x;
+            p.oldy = pointer.y;
+            continue;
+          }
+
+          let vx = (p.x - p.oldx) * 0.985;
+          let vy = (p.y - p.oldy) * 0.985;
+
+          // Gentle cursor air push when hovering without grabbing
+          if (pointer.active && !pointer.down && !this.tearMode) {
+            const dx = p.x - pointer.x;
+            const dy = p.y - pointer.y;
+            const d = Math.hypot(dx, dy) || 1;
+            if (d < 95) {
+              const push = (1 - d / 95) * 1.4;
+              vx += (dx / d) * push;
+              vy += (dy / d) * push;
+            }
+          }
+
+          p.oldx = p.x;
+          p.oldy = p.y;
+          p.x += vx + breeze;
+          p.y += vy + this.gravity;
+
+          if (p.y > height - 8) { p.y = height - 8; p.oldy = p.y + vy * 0.4; }
+          if (p.x < 8) p.x = 8;
+          if (p.x > width - 8) p.x = width - 8;
+        }
+
+        // Constraint relaxation iterations
+        for (let iter = 0; iter < 4; iter++) {
+          for (const s of this.sticks) {
+            if (!s.active) continue;
+            const dx = s.p2.x - s.p1.x;
+            const dy = s.p2.y - s.p1.y;
+            const dist = Math.hypot(dx, dy) || 0.001;
+            const ratio = dist / s.len;
+            s.stress = Math.max(0, Math.min(1, (ratio - 1) * 1.6));
+
+            // Tear if stretched over 3.1x resting length
+            if (ratio > 3.1) {
+              s.active = false;
+              playSynth(659.25, 'sine', 0.05, 0.03);
+              continue;
+            }
+
+            const diff = (s.len - dist) / dist * 0.5;
+            const ox = dx * diff;
+            const oy = dy * diff;
+
+            if (!s.p1.pinned && s.p1 !== this.grabbedPoint) {
+              s.p1.x -= ox;
+              s.p1.y -= oy;
+            }
+            if (!s.p2.pinned && s.p2 !== this.grabbedPoint) {
+              s.p2.x += ox;
+              s.p2.y += oy;
+            }
+          }
+        }
+      },
+
+      draw() {
+        const pal = getPalette();
+
+        for (const s of this.sticks) {
+          if (!s.active) continue;
+          ctx.beginPath();
+          ctx.moveTo(s.p1.x, s.p1.y);
+          ctx.lineTo(s.p2.x, s.p2.y);
+          if (s.stress > 0.25) {
+            ctx.strokeStyle = pal.primary;
+            ctx.lineWidth = 1.6;
+          } else {
+            ctx.strokeStyle = pal.secondary;
+            ctx.globalAlpha = 0.72;
+            ctx.lineWidth = 1.25;
+          }
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        // Pinned anchor dots
+        for (const p of this.points) {
+          if (p.pinned) {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+            ctx.fillStyle = pal.primary;
+            ctx.fill();
+          }
+        }
+
+        // Cutter cursor ring when tearMode is active
+        if (this.tearMode && pointer.active) {
+          ctx.beginPath();
+          ctx.arc(pointer.x, pointer.y, 24, 0, Math.PI * 2);
+          ctx.strokeStyle = pal.primary;
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      },
+
+      getDockHTML() {
+        return {
+          hint: this.tearMode
+            ? '<strong>Kesme Modu Aktif:</strong> İpek ağın üzerinden geçerek lifleri kes!'
+            : '<strong>Tut & Çek:</strong> Kumaşı esnet (çok gerersen yırtılır) • <strong>Kes Modu:</strong> Lifleri doğra',
+          actions: `
+            <button class="dock-btn ${!this.tearMode ? 'accent' : ''}" onclick="ClothGame.tearMode = false; renderDynamicUI()">Tut & Esnet</button>
+            <button class="dock-btn ${this.tearMode ? 'accent' : ''}" onclick="ClothGame.tearMode = true; renderDynamicUI()">✂ Kes Modu</button>
+            <button class="dock-btn" onclick="ClothGame.init()">Kumaşı Yenile</button>
+          `
+        };
+      },
+
+      getSettingsHTML() {
+        return `
+          <div class="setting-row">
+            <span>Lazer Kesici Modu</span>
+            <input type="checkbox" class="apple-switch" id="cTear" ${this.tearMode ? 'checked' : ''} />
+          </div>
+          <div class="slider-group">
+            <div class="slider-top"><span>Rüzgar Şiddeti</span><span class="slider-val" id="cWindV">${this.wind.toFixed(2)}</span></div>
+            <input type="range" class="apple-range" id="cWindS" min="0" max="0.6" step="0.04" value="${this.wind}" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-top"><span>Yerçekimi</span><span class="slider-val" id="cGravV">${this.gravity.toFixed(2)}</span></div>
+            <input type="range" class="apple-range" id="cGravS" min="0.05" max="0.9" step="0.05" value="${this.gravity}" />
+          </div>
+          <button class="panel-action-btn primary" onclick="ClothGame.init()">Kumaşı Yeniden Ör</button>
+        `;
+      },
+
+      bindSettings() {
+        document.getElementById('cTear').onchange = e => {
+          this.tearMode = e.target.checked;
+          renderDynamicUI();
+        };
+        document.getElementById('cWindS').oninput = e => {
+          this.wind = +e.target.value;
+          document.getElementById('cWindV').textContent = this.wind.toFixed(2);
+        };
+        document.getElementById('cGravS').oninput = e => {
+          this.gravity = +e.target.value;
+          document.getElementById('cGravV').textContent = this.gravity.toFixed(2);
+        };
+      }
+    };
+
+    // =========================================================================
+    // 5. GAME 04: HARMONIC BOUNCE (Rigid-Body & Musical Bumper Arena)
+    // =========================================================================
+    const BounceGame = {
+      name: 'Harmonic Bounce',
+      balls: [],
+      bumpers: [],
+      gravity: 0.34,
+      restitution: 0.88,
+      hits: 0,
+
+      init() {
+        this.balls = [];
+        this.hits = 0;
+        this.setupBumpers();
+        this.rainBalls(8);
+      },
+
+      setupBumpers() {
+        const cx = width / 2;
+        const cy = height / 2;
+        const spread = Math.min(width, height) * 0.24;
+        const colors = ['#ff5e1a', '#0a84ff', '#30d158', '#bf5af2', '#ffd60a', '#ff375f'];
+        this.bumpers = [];
+
+        // Center bumper
+        this.bumpers.push({ x: cx, y: cy, r: 28, pulse: 0, noteIdx: 5, color: colors[0] });
+
+        // Ring of 5 harmonic bumpers
+        for (let i = 0; i < 5; i++) {
+          const angle = (i / 5) * Math.PI * 2 - Math.PI / 2;
+          this.bumpers.push({
+            x: cx + Math.cos(angle) * spread,
+            y: cy + Math.sin(angle) * spread,
+            r: 22,
+            pulse: 0,
+            noteIdx: i,
+            color: colors[(i + 1) % colors.length]
+          });
+        }
+      },
+
+      spawnBall(x, y, vx = (Math.random() - 0.5) * 8, vy = -2) {
+        if (this.balls.length > 75) this.balls.shift();
+        const colors = ['#0a84ff', '#30d158', '#ff5e1a', '#bf5af2', '#64d2ff'];
+        this.balls.push({
+          x,
+          y,
+          vx,
+          vy,
+          r: 10 + Math.random() * 5,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      },
+
+      rainBalls(count = 12) {
+        for (let i = 0; i < count; i++) {
+          const rx = width * 0.2 + Math.random() * (width * 0.6);
+          const ry = 95 + Math.random() * 60;
+          this.spawnBall(rx, ry, (Math.random() - 0.5) * 6, Math.random() * 2);
+        }
+        playSynth(523.25, 'sine', 0.1);
+      },
+
+      onPointerDown(x, y) {
+        this.spawnBall(x, y, (Math.random() - 0.5) * 10, -5);
+        playSynth(329.63, 'sine', 0.08);
+      },
+
+      update() {
+        // Decay bumper pulse
+        for (const bmp of this.bumpers) {
+          bmp.pulse *= 0.88;
+        }
+
+        // Update balls
+        for (let i = 0; i < this.balls.length; i++) {
+          const b = this.balls[i];
+          b.vy += this.gravity;
+          b.vx *= 0.996;
+          b.vy *= 0.996;
+          b.x += b.vx;
+          b.y += b.vy;
+
+          // Wall collisions
+          if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx) * this.restitution; }
+          if (b.x + b.r > width) { b.x = width - b.r; b.vx = -Math.abs(b.vx) * this.restitution; }
+          if (b.y - b.r < 0) { b.y = b.r; b.vy = Math.abs(b.vy) * this.restitution; }
+          if (b.y + b.r > height) {
+            b.y = height - b.r;
+            b.vy = -Math.abs(b.vy) * this.restitution;
+            if (Math.abs(b.vy) < 0.8) b.vy = 0;
+          }
+
+          // Interactive cursor paddle repulsion
+          if (pointer.active) {
+            const dx = b.x - pointer.x;
+            const dy = b.y - pointer.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const padR = 34;
+            if (dist < b.r + padR) {
+              const nx = dx / dist;
+              const ny = dy / dist;
+              b.x = pointer.x + nx * (b.r + padR);
+              b.y = pointer.y + ny * (b.r + padR);
+              const kick = pointer.down ? 14 : 8.5;
+              b.vx = nx * kick;
+              b.vy = ny * kick;
+            }
+          }
+
+          // Bumper collisions
+          for (const bmp of this.bumpers) {
+            const dx = b.x - bmp.x;
+            const dy = b.y - bmp.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            if (dist < b.r + bmp.r) {
+              const nx = dx / dist;
+              const ny = dy / dist;
+              b.x = bmp.x + nx * (b.r + bmp.r + 1);
+              b.y = bmp.y + ny * (b.r + bmp.r + 1);
+              const speed = Math.max(8.5, Math.hypot(b.vx, b.vy) * 1.12);
+              b.vx = nx * speed;
+              b.vy = ny * speed;
+              bmp.pulse = 1;
+              this.hits++;
+              playSynth(scaleNotes[bmp.noteIdx % scaleNotes.length], 'sine', 0.18, 0.06);
+            }
+          }
+
+          // Ball-to-Ball elastic collision
+          for (let j = i + 1; j < this.balls.length; j++) {
+            const b2 = this.balls[j];
+            const dx = b2.x - b.x;
+            const dy = b2.y - b.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const minDist = b.r + b2.r;
+            if (dist < minDist) {
+              const nx = dx / dist;
+              const ny = dy / dist;
+              const overlap = (minDist - dist) * 0.5;
+              b.x -= nx * overlap;
+              b.y -= ny * overlap;
+              b2.x += nx * overlap;
+              b2.y += ny * overlap;
+
+              const dvx = b2.vx - b.vx;
+              const dvy = b2.vy - b.vy;
+              const dot = dvx * nx + dvy * ny;
+              if (dot < 0) {
+                const imp = dot * this.restitution;
+                b.vx += nx * imp;
+                b.vy += ny * imp;
+                b2.vx -= nx * imp;
+                b2.vy -= ny * imp;
+              }
+            }
+          }
+        }
+      },
+
+      draw() {
+        const pal = getPalette();
+
+        // Draw cursor kinetic ring
+        if (pointer.active) {
+          ctx.beginPath();
+          ctx.arc(pointer.x, pointer.y, 34, 0, Math.PI * 2);
+          ctx.strokeStyle = pal.secondary;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // Draw harmonic bumpers
+        for (const bmp of this.bumpers) {
+          const drawR = bmp.r + bmp.pulse * 9;
+          ctx.save();
+          if (bmp.pulse > 0.05) {
+            ctx.beginPath();
+            ctx.arc(bmp.x, bmp.y, drawR + bmp.pulse * 16, 0, Math.PI * 2);
+            ctx.strokeStyle = bmp.color;
+            ctx.globalAlpha = bmp.pulse * 0.55;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+          ctx.beginPath();
+          ctx.arc(bmp.x, bmp.y, drawR, 0, Math.PI * 2);
+          ctx.fillStyle = bmp.color;
+          ctx.globalAlpha = 0.22 + bmp.pulse * 0.5;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = bmp.color;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw energy orbs
+        for (const b of this.balls) {
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.fillStyle = b.color;
+          ctx.fill();
+        }
+      },
+
+      getDockHTML() {
+        return {
+          hint: '<strong>Tıkla:</strong> Küre bırak • <strong>İmleç Halkası:</strong> Toplara vur • Bumperlar nota çalar',
+          actions: `
+            <button class="dock-btn accent" onclick="BounceGame.rainBalls(12)">+12 Küre Yağmuru</button>
+            <button class="dock-btn" onclick="BounceGame.balls.forEach(b => b.vy -= 14)">Zıplat</button>
+            <button class="dock-btn" onclick="BounceGame.balls = []">Temizle</button>
+          `
+        };
+      },
+
+      getSettingsHTML() {
+        return `
+          <div class="slider-group">
+            <div class="slider-top"><span>Esneklik (Bounciness)</span><span class="slider-val" id="bRestV">${Math.round(this.restitution * 100)}%</span></div>
+            <input type="range" class="apple-range" id="bRestS" min="0.4" max="1.05" step="0.03" value="${this.restitution}" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-top"><span>Yerçekimi</span><span class="slider-val" id="bGravV">${this.gravity.toFixed(2)}</span></div>
+            <input type="range" class="apple-range" id="bGravS" min="0" max="0.8" step="0.04" value="${this.gravity}" />
+          </div>
+          <div class="action-grid">
+            <button class="panel-action-btn primary" onclick="BounceGame.rainBalls(15)">Küre Yağdır</button>
+            <button class="panel-action-btn" onclick="BounceGame.init()">Arenayı Sıfırla</button>
+          </div>
+        `;
+      },
+
+      bindSettings() {
+        document.getElementById('bRestS').oninput = e => {
+          this.restitution = +e.target.value;
+          document.getElementById('bRestV').textContent = `${Math.round(this.restitution * 100)}%`;
+        };
+        document.getElementById('bGravS').oninput = e => {
+          this.gravity = +e.target.value;
+          document.getElementById('bGravV').textContent = this.gravity.toFixed(2);
+        };
+      }
+    };
+
+    // =========================================================================
+    // 6. ENGINE ROUTER & UI CONTROLLER
+    // =========================================================================
+    const games = {
+      kinetic: KineticGame,
+      orbit: OrbitGame,
+      cloth: ClothGame,
+      bounce: BounceGame
+    };
+
+    function getCurrentEngine() {
+      return games[appState.activeGame];
+    }
+
+    function renderDynamicUI() {
+      const engine = getCurrentEngine();
+      const dock = engine.getDockHTML();
+      document.getElementById('dockHint').innerHTML = dock.hint;
+      document.getElementById('dockActions').innerHTML = dock.actions;
+
+      document.getElementById('dynamicSectionTitle').textContent = `${engine.name} Ayarları`;
+      document.getElementById('dynamicControls').innerHTML = engine.getSettingsHTML();
+      engine.bindSettings();
+    }
+
+    function switchGame(gameKey) {
+      if (!games[gameKey]) return;
+      appState.activeGame = gameKey;
+
+      document.querySelectorAll('.seg-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.game === gameKey);
       });
-      setTimeout(runScramble, 250);
+
+      // Clear canvas cleanly for new simulation
+      const pal = getPalette();
+      ctx.fillStyle = `rgb(${pal.bgRgb})`;
+      ctx.fillRect(0, 0, width, height);
+
+      getCurrentEngine().init();
+      renderDynamicUI();
+      playSynth(523.25, 'sine', 0.08);
+    }
+
+    // Bind Top Segmented Control
+    document.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchGame(btn.dataset.game));
     });
 
-    // --- 5. PLAYGROUND PARTICLE PHYSICS ENGINE ---
-    const canvas = document.getElementById('field');
-    const ctx = canvas.getContext('2d');
-    let width, height, dpr;
-    let particles = [];
-    let ripples = [];
+    // Settings Popover Toggle
+    const settingsPanel = document.getElementById('settingsPanel');
+    const settingsToggle = document.getElementById('settingsToggle');
+    settingsToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = settingsPanel.classList.toggle('open');
+      settingsToggle.classList.toggle('active', isOpen);
+    });
 
-    let mode = 'repel';
-    let forceRadius = 210;
-    let gravity = 0;
-    let linkDist = 115;
+    document.getElementById('closeSettings').addEventListener('click', () => {
+      settingsPanel.classList.remove('open');
+      settingsToggle.classList.remove('active');
+    });
 
-    function resize() {
+    window.addEventListener('pointerdown', (e) => {
+      if (!e.target.closest('#settingsPanel') && !e.target.closest('#settingsToggle')) {
+        settingsPanel.classList.remove('open');
+        settingsToggle.classList.remove('active');
+      }
+    });
+
+    // Global Settings Bindings
+    document.getElementById('themeSwitch').addEventListener('change', (e) => {
+      appState.theme = e.target.checked ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', appState.theme);
+    });
+
+    document.getElementById('sfxSwitch').addEventListener('change', (e) => {
+      appState.sfx = e.target.checked;
+      if (appState.sfx) playSynth(659.25, 'sine', 0.1);
+    });
+
+    document.getElementById('trailSlider').addEventListener('input', (e) => {
+      const val = +e.target.value;
+      document.getElementById('trailVal').textContent = `${val}%`;
+      appState.trailAlpha = 1 - (val / 100) * 0.9;
+    });
+
+    // Canvas Pointer Events
+    canvas.addEventListener('pointerdown', (e) => {
+      pointer.down = true;
+      pointer.active = true;
+      pointer.button = e.button;
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      const eng = getCurrentEngine();
+      if (eng.onPointerDown) eng.onPointerDown(e.clientX, e.clientY, e.button);
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      pointer.px = pointer.x;
+      pointer.py = pointer.y;
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
+      const eng = getCurrentEngine();
+      if (eng.onPointerMove) eng.onPointerMove(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      pointer.down = false;
+      const eng = getCurrentEngine();
+      if (eng.onPointerUp) eng.onPointerUp(e.clientX, e.clientY);
+    });
+
+    // Resize Handler
+    function handleResize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = width * dpr;
       canvas.height = height * dpr;
-      ctx.scale(dpr, dpr);
-      if (particles.length === 0) initParticles();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
+    window.addEventListener('resize', handleResize);
 
-    class Particle {
-      constructor(x, y, colorType = null) {
-        this.x = x ?? Math.random() * width;
-        this.y = y ?? Math.random() * height;
-        this.vx = (Math.random() - 0.5) * 1.4;
-        this.vy = (Math.random() - 0.5) * 1.4;
-        this.size = Math.random() * 2.2 + 1.1;
-        const r = Math.random();
-        this.type = colorType || (r < 0.14 ? 'orange' : r < 0.24 ? 'cyan' : 'white');
+    // Main Render Loop + FPS Monitor
+    let lastFpsTime = performance.now();
+    let frameCount = 0;
+    const fpsEl = document.getElementById('fpsCounter');
+
+    function loop(now) {
+      frameCount++;
+      if (now - lastFpsTime >= 500) {
+        const fps = Math.round((frameCount * 1000) / (now - lastFpsTime));
+        fpsEl.textContent = `${fps} FPS`;
+        frameCount = 0;
+        lastFpsTime = now;
       }
 
-      update() {
-        const dx = mouse.x - this.x;
-        const dy = mouse.y - this.y;
-        const dist = Math.hypot(dx, dy) || 1;
-        const activeRadius = mouse.down ? forceRadius * 1.45 : forceRadius;
-
-        if (mouse.active && dist < activeRadius) {
-          const force = (activeRadius - dist) / activeRadius;
-          const angle = Math.atan2(dy, dx);
-          const mult = mouse.down ? 1.5 : 1;
-
-          if (mode === 'repel') {
-            this.vx -= Math.cos(angle) * force * 0.95 * mult;
-            this.vy -= Math.sin(angle) * force * 0.95 * mult;
-          } else if (mode === 'attract') {
-            this.vx += Math.cos(angle) * force * 0.65 * mult;
-            this.vy += Math.sin(angle) * force * 0.65 * mult;
-          } else if (mode === 'orbit') {
-            this.vx += (-Math.sin(angle) * 0.9 + Math.cos(angle) * 0.18) * force * mult;
-            this.vy += (Math.cos(angle) * 0.9 + Math.sin(angle) * 0.18) * force * mult;
-          }
-        }
-
-        // Apply Gravity & Damping
-        this.vy += gravity;
-        this.vx *= 0.955;
-        this.vy *= 0.955;
-
-        this.x += this.vx + (Math.random() - 0.5) * 0.18;
-        this.y += this.vy + (Math.random() - 0.5) * 0.18;
-
-        // Bounce when gravity is active, otherwise wrap smoothly
-        if (gravity !== 0) {
-          if (this.y > height - this.size) {
-            this.y = height - this.size;
-            this.vy *= -0.78;
-          } else if (this.y < this.size) {
-            this.y = this.size;
-            this.vy *= -0.78;
-          }
-          if (this.x < 0) this.x = width;
-          if (this.x > width) this.x = 0;
-        } else {
-          if (this.x < 0) this.x = width;
-          if (this.x > width) this.x = 0;
-          if (this.y < 0) this.y = height;
-          if (this.y > height) this.y = 0;
-        }
-      }
-
-      draw() {
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-        if (this.type === 'orange') ctx.fillStyle = '#ff4d00';
-        else if (this.type === 'cyan') ctx.fillStyle = '#00e5ff';
-        else ctx.fillStyle = 'rgba(244, 244, 246, 0.72)';
-        ctx.fill();
-      }
-    }
-
-    function initParticles() {
-      const count = Math.min(Math.floor((width * height) / 10500), 130);
-      particles = Array.from({ length: count }, () => new Particle());
-    }
-
-    function triggerShockwave(cx = width / 2, cy = height / 2, strength = 20) {
-      ripples.push({ x: cx, y: cy, r: 10, alpha: 0.75 });
-      particles.forEach((p) => {
-        const dx = p.x - cx;
-        const dy = p.y - cy;
-        const dist = Math.hypot(dx, dy) || 1;
-        if (dist < 460) {
-          const power = (1 - dist / 460) * strength;
-          p.vx += (dx / dist) * power;
-          p.vy += (dy / dist) * power;
-        }
-      });
-    }
-
-    // --- 6. PLAYGROUND CONTROLS ---
-    const radSlider = document.getElementById('radSlider');
-    const gravSlider = document.getElementById('gravSlider');
-    const linkSlider = document.getElementById('linkSlider');
-
-    radSlider.addEventListener('input', (e) => {
-      forceRadius = Number(e.target.value);
-      document.getElementById('radVal').textContent = `${forceRadius}px`;
-    });
-
-    gravSlider.addEventListener('input', (e) => {
-      gravity = Number(e.target.value);
-      document.getElementById('gravVal').textContent = gravity.toFixed(2);
-    });
-
-    linkSlider.addEventListener('input', (e) => {
-      linkDist = Number(e.target.value);
-      document.getElementById('linkVal').textContent = `${linkDist}px`;
-    });
-
-    document.querySelectorAll('.mode-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        mode = btn.dataset.mode;
-        playTone(410, 'sine', 0.07);
-      });
-    });
-
-    document.getElementById('pulseBtn').addEventListener('click', () => {
-      triggerShockwave(width / 2, height / 2, 24);
-      playTone(180, 'sawtooth', 0.16);
-    });
-
-    document.getElementById('spawnBtn').addEventListener('click', () => {
-      if (particles.length < 320) {
-        for (let i = 0; i < 30; i++) {
-          const p = new Particle(width / 2, height / 2, i % 2 === 0 ? 'cyan' : 'orange');
-          p.vx = (Math.random() - 0.5) * 16;
-          p.vy = (Math.random() - 0.5) * 16;
-          particles.push(p);
-        }
-      }
-      playTone(620, 'triangle', 0.09);
-    });
-
-    document.getElementById('chaosBtn').addEventListener('click', () => {
-      particles.forEach((p) => {
-        p.vx = (Math.random() - 0.5) * 32;
-        p.vy = (Math.random() - 0.5) * 32;
-      });
-      ripples.push({ x: width / 2, y: height / 2, r: 20, alpha: 0.9 });
-      playTone(140, 'square', 0.18);
-    });
-
-    const sfxBtn = document.getElementById('sfxBtn');
-    sfxBtn.addEventListener('click', () => {
-      sfxEnabled = !sfxEnabled;
-      sfxBtn.textContent = `SFX: ${sfxEnabled ? 'ON' : 'OFF'}`;
-      sfxBtn.classList.toggle('active', sfxEnabled);
-      if (sfxEnabled) playTone(520, 'sine', 0.08);
-    });
-
-    document.getElementById('resetBtn').addEventListener('click', () => {
-      forceRadius = 210;
-      gravity = 0;
-      linkDist = 115;
-      radSlider.value = 210;
-      gravSlider.value = 0;
-      linkSlider.value = 115;
-      document.getElementById('radVal').textContent = '210px';
-      document.getElementById('gravVal').textContent = '0.00';
-      document.getElementById('linkVal').textContent = '115px';
-      initParticles();
-      playTone(300, 'sine', 0.08);
-    });
-
-    // Keyboard shortcuts
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'Space') {
-        e.preventDefault();
-        triggerShockwave(mouse.x, mouse.y, 22);
-        playTone(190, 'triangle', 0.14);
-      }
-    });
-
-    // --- 7. ANIMATION LOOP ---
-    let lastTime = performance.now();
-    let frames = 0;
-    const statsHud = document.getElementById('statsHud');
-
-    function animate(now) {
-      frames++;
-      if (now - lastTime >= 450) {
-        const fps = Math.round((frames * 1000) / (now - lastTime));
-        statsHud.textContent = `${fps} FPS // ${particles.length} NODES`;
-        frames = 0;
-        lastTime = now;
-      }
-
-      // Smooth cursor ring lag
-      ringPos.x += (mouse.x - ringPos.x) * 0.2;
-      ringPos.y += (mouse.y - ringPos.y) * 0.2;
-      ring.style.left = `${ringPos.x}px`;
-      ring.style.top = `${ringPos.y}px`;
-
-      // Hold mouse on canvas to spawn live trail nodes
-      if (mouse.down && particles.length < 340 && Math.random() < 0.45) {
-        particles.push(new Particle(mouse.x, mouse.y, 'cyan'));
-      }
-
-      // Motion trail clear
-      ctx.fillStyle = 'rgba(9, 9, 11, 0.34)';
+      const pal = getPalette();
+      ctx.fillStyle = `rgba(${pal.bgRgb}, ${appState.trailAlpha})`;
       ctx.fillRect(0, 0, width, height);
 
-      // Draw expanding shockwave ripples
-      for (let r = ripples.length - 1; r >= 0; r--) {
-        const rip = ripples[r];
-        rip.r += 14;
-        rip.alpha *= 0.92;
-        ctx.beginPath();
-        ctx.arc(rip.x, rip.y, rip.r, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(255, 77, 0, ${rip.alpha})`;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        if (rip.alpha < 0.02) ripples.splice(r, 1);
-      }
+      const eng = getCurrentEngine();
+      eng.update();
+      eng.draw();
 
-      // Update & draw particles + mesh
-      for (let i = 0; i < particles.length; i++) {
-        const p1 = particles[i];
-        p1.update();
-        p1.draw();
-
-        if (linkDist > 0) {
-          for (let j = i + 1; j < particles.length; j++) {
-            const p2 = particles[j];
-            const dist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
-            if (dist < linkDist) {
-              ctx.beginPath();
-              ctx.moveTo(p1.x, p1.y);
-              ctx.lineTo(p2.x, p2.y);
-              const alpha = (1 - dist / linkDist) * 0.24;
-              if (p1.type === 'orange' || p2.type === 'orange') {
-                ctx.strokeStyle = `rgba(255, 77, 0, ${alpha})`;
-              } else if (p1.type === 'cyan' || p2.type === 'cyan') {
-                ctx.strokeStyle = `rgba(0, 229, 255, ${alpha})`;
-              } else {
-                ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
-              }
-              ctx.lineWidth = 0.8;
-              ctx.stroke();
-            }
-          }
-        }
-      }
-
-      requestAnimationFrame(animate);
+      requestAnimationFrame(loop);
     }
 
-    window.addEventListener('resize', resize);
-    resize();
-    requestAnimationFrame(animate);
+    // Boot
+    handleResize();
+    switchGame('kinetic');
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
