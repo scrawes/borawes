@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Borawes — YZAKADEMİ TEST | Physics Playground</title>
+  <title>Borawes — YZAKADEMİ TEST | Suspension & Vehicle Physics Lab</title>
   <style>
     :root {
       --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
       --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       --spring: cubic-bezier(0.16, 1, 0.3, 1);
 
-      /* Dark Mode (Apple Obsidian Glass) */
-      --bg: #070709;
-      --glass: rgba(24, 24, 28, 0.72);
-      --glass-elevated: rgba(34, 34, 40, 0.84);
+      /* Apple Dark Mode */
+      --bg: #0b0c0e;
+      --bg-grad: radial-gradient(circle at 50% 25%, #16181f 0%, #090a0c 100%);
+      --glass: rgba(24, 25, 30, 0.74);
+      --glass-elevated: rgba(32, 33, 40, 0.88);
       --glass-pill: rgba(255, 255, 255, 0.08);
       --border: rgba(255, 255, 255, 0.12);
       --border-inner: rgba(255, 255, 255, 0.14);
@@ -23,25 +24,30 @@
       --accent-blue: #0a84ff;
       --accent-green: #30d158;
       --shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-      --segment-bg: rgba(118, 118, 128, 0.24);
       --segment-active: rgba(255, 255, 255, 0.16);
+      --grid-line: rgba(255, 255, 255, 0.035);
+      --terrain-fill: #15171c;
+      --terrain-stroke: rgba(255, 255, 255, 0.22);
     }
 
     [data-theme="light"] {
       --bg: #f2f2f7;
-      --glass: rgba(255, 255, 255, 0.76);
-      --glass-elevated: rgba(255, 255, 255, 0.9);
-      --glass-pill: rgba(0, 0, 0, 0.05);
+      --bg-grad: radial-gradient(circle at 50% 20%, #ffffff 0%, #e5e5ea 100%);
+      --glass: rgba(255, 255, 255, 0.78);
+      --glass-elevated: rgba(255, 255, 255, 0.92);
+      --glass-pill: rgba(0, 0, 0, 0.055);
       --border: rgba(0, 0, 0, 0.09);
-      --border-inner: rgba(255, 255, 255, 0.9);
+      --border-inner: rgba(255, 255, 255, 0.95);
       --text: #1d1d1f;
       --text-secondary: #6e6e73;
       --accent: #ff4d00;
       --accent-blue: #007aff;
-      --accent-green: #34c759;
+      --accent-green: #28cd41;
       --shadow: 0 20px 50px rgba(0, 0, 0, 0.1);
-      --segment-bg: rgba(118, 118, 128, 0.12);
       --segment-active: #ffffff;
+      --grid-line: rgba(0, 0, 0, 0.045);
+      --terrain-fill: #d8d8df;
+      --terrain-stroke: rgba(0, 0, 0, 0.24);
     }
 
     * {
@@ -56,13 +62,13 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: var(--bg);
+      background: var(--bg);
+      background-image: var(--bg-grad);
       color: var(--text);
       font-family: var(--font-sans);
-      transition: background-color 0.4s var(--spring), color 0.4s var(--spring);
     }
 
-    canvas#simCanvas {
+    canvas#labCanvas {
       position: fixed;
       inset: 0;
       width: 100%;
@@ -70,47 +76,26 @@
       display: block;
       z-index: 1;
       touch-action: none;
+      cursor: grab;
     }
 
-    /* Subtle Background Brand Watermark */
-    .brand-watermark {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 0;
-      pointer-events: none;
-      text-align: center;
-      opacity: 0.032;
+    canvas#labCanvas:active {
+      cursor: grabbing;
     }
 
-    .brand-watermark .wm-main {
-      font-size: clamp(3.5rem, 13vw, 11rem);
-      font-weight: 800;
-      letter-spacing: -0.04em;
-      line-height: 0.95;
-    }
-
-    .brand-watermark .wm-sub {
-      font-family: var(--font-mono);
-      font-size: clamp(0.8rem, 2vw, 1.4rem);
-      letter-spacing: 0.35em;
-      margin-top: 8px;
-    }
-
-    /* Apple Floating Top Navigation Bar */
+    /* Apple Floating Top Navigation */
     .top-nav {
       position: fixed;
-      top: 16px;
+      top: 14px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 30;
-      width: calc(100% - 32px);
-      max-width: 1120px;
+      width: calc(100% - 28px);
+      max-width: 1200px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       pointer-events: none;
     }
 
@@ -122,15 +107,14 @@
       border: 1px solid var(--border);
       box-shadow: var(--shadow), inset 0 1px 0 var(--border-inner);
       border-radius: 999px;
-      transition: background 0.35s var(--spring), border-color 0.35s var(--spring), transform 0.25s var(--spring);
+      transition: background 0.3s var(--spring), border-color 0.3s var(--spring);
     }
 
-    /* Brand Identity Pill */
     .brand-pill {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 7px 14px 7px 10px;
+      gap: 9px;
+      padding: 6px 14px 6px 8px;
     }
 
     .brand-avatar {
@@ -143,13 +127,7 @@
       color: #fff;
       font-weight: 700;
       font-size: 13px;
-      box-shadow: 0 2px 10px rgba(255, 94, 26, 0.4);
-    }
-
-    .brand-info {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      box-shadow: 0 2px 10px rgba(255, 94, 26, 0.38);
     }
 
     .brand-name {
@@ -170,54 +148,49 @@
       border: 1px solid rgba(10, 132, 255, 0.28);
     }
 
-    /* Apple Segmented Control for Games */
+    /* Apple Segmented Control (Test Rigs & Tracks) */
     .segmented-wrap {
       padding: 4px;
       display: flex;
       align-items: center;
-      position: relative;
       overflow-x: auto;
       scrollbar-width: none;
     }
     .segmented-wrap::-webkit-scrollbar { display: none; }
 
     .seg-btn {
-      position: relative;
-      z-index: 2;
       border: none;
       background: transparent;
       color: var(--text-secondary);
       font-family: var(--font-sans);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 500;
-      padding: 7px 15px;
+      padding: 6px 13px;
       border-radius: 999px;
       cursor: pointer;
       white-space: nowrap;
-      transition: color 0.25s ease, background-color 0.25s ease, transform 0.15s ease;
+      transition: all 0.22s ease;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
-    .seg-btn:hover {
-      color: var(--text);
-    }
+    .seg-btn:hover { color: var(--text); }
 
     .seg-btn.active {
       color: var(--text);
       background: var(--segment-active);
       font-weight: 600;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
     }
 
     .seg-num {
       font-family: var(--font-mono);
       font-size: 10px;
-      opacity: 0.65;
+      opacity: 0.6;
     }
 
-    /* Right Controls Pill */
+    /* Right Telemetry & Control Center Button */
     .right-actions {
       display: flex;
       align-items: center;
@@ -231,7 +204,12 @@
       color: var(--text-secondary);
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
+    }
+
+    .telemetry strong {
+      color: var(--text);
+      font-weight: 600;
     }
 
     .live-dot {
@@ -246,11 +224,11 @@
       border: none;
       background: var(--glass-pill);
       color: var(--text);
-      height: 32px;
+      height: 30px;
       padding: 0 12px;
       border-radius: 999px;
       font-family: var(--font-sans);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 500;
       cursor: pointer;
       display: inline-flex;
@@ -269,14 +247,16 @@
       color: #fff;
     }
 
-    /* Apple Control Center / Settings Popover */
+    /* Apple Control Center / Coilover Tuning Drawer */
     .settings-panel {
       position: fixed;
-      top: 72px;
-      right: 16px;
+      top: 66px;
+      right: 14px;
       z-index: 40;
-      width: 340px;
-      max-width: calc(100vw - 32px);
+      width: 350px;
+      max-width: calc(100vw - 28px);
+      max-height: calc(100vh - 150px);
+      overflow-y: auto;
       background: var(--glass-elevated);
       backdrop-filter: blur(36px) saturate(190%);
       -webkit-backdrop-filter: blur(36px) saturate(190%);
@@ -285,9 +265,9 @@
       border-radius: 24px;
       padding: 18px;
       opacity: 0;
-      transform: translateY(-12px) scale(0.96);
+      transform: translateY(-10px) scale(0.96);
       pointer-events: none;
-      transition: opacity 0.28s var(--spring), transform 0.34s var(--spring);
+      transition: opacity 0.25s var(--spring), transform 0.32s var(--spring);
     }
 
     .settings-panel.open {
@@ -300,7 +280,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       padding-bottom: 10px;
       border-bottom: 1px solid var(--border);
     }
@@ -323,7 +303,7 @@
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--text-secondary);
-      margin: 12px 0 8px;
+      margin: 12px 0 7px;
     }
 
     .setting-card {
@@ -332,59 +312,41 @@
       padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
     }
 
-    .setting-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      font-size: 13px;
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
       font-weight: 500;
-    }
-
-    /* Apple iOS Switch */
-    .apple-switch {
-      position: relative;
-      width: 44px;
-      height: 26px;
-      appearance: none;
-      -webkit-appearance: none;
-      background: rgba(120, 120, 128, 0.32);
-      border-radius: 999px;
+      padding: 8px 6px;
+      border-radius: 11px;
       cursor: pointer;
-      transition: background 0.25s var(--spring);
-      outline: none;
-      flex-shrink: 0;
+      transition: all 0.2s ease;
+      text-align: center;
     }
 
-    .apple-switch::after {
-      content: "";
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: #ffffff;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
-      transition: transform 0.28s var(--spring);
+    .preset-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(255, 94, 26, 0.35);
     }
 
-    .apple-switch:checked {
-      background: var(--accent-green);
-    }
-
-    .apple-switch:checked::after {
-      transform: translateX(18px);
-    }
-
-    /* Apple Slider */
     .slider-group {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .slider-top {
@@ -411,11 +373,11 @@
 
     input[type="range"].apple-range::-webkit-slider-thumb {
       -webkit-appearance: none;
-      width: 18px;
-      height: 18px;
+      width: 17px;
+      height: 17px;
       border-radius: 50%;
       background: #ffffff;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 2px 7px rgba(0, 0, 0, 0.35);
       cursor: pointer;
       transition: transform 0.15s ease;
     }
@@ -424,99 +386,69 @@
       transform: scale(1.12);
     }
 
-    /* Sub-mode Pills inside Settings */
-    .sub-pills {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-    }
-
-    .sub-pill-btn {
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text-secondary);
-      font-family: var(--font-sans);
-      font-size: 12px;
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
       font-weight: 500;
-      padding: 7px 6px;
-      border-radius: 10px;
+    }
+
+    .apple-switch {
+      position: relative;
+      width: 42px;
+      height: 24px;
+      appearance: none;
+      -webkit-appearance: none;
+      background: rgba(120, 120, 128, 0.32);
+      border-radius: 999px;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: background 0.25s var(--spring);
+      outline: none;
+      flex-shrink: 0;
     }
 
-    .sub-pill-btn.active {
-      background: var(--accent-blue);
-      border-color: var(--accent-blue);
-      color: #fff;
-      font-weight: 600;
+    .apple-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
+      transition: transform 0.28s var(--spring);
     }
 
-    .action-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 4px;
-    }
+    .apple-switch:checked { background: var(--accent-green); }
+    .apple-switch:checked::after { transform: translateX(18px); }
 
-    .panel-action-btn {
-      border: none;
-      background: var(--glass-pill);
-      color: var(--text);
-      font-family: var(--font-sans);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 9px 10px;
-      border-radius: 12px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .panel-action-btn:hover {
-      background: var(--segment-active);
-    }
-
-    .panel-action-btn.primary {
-      background: var(--accent);
-      color: #fff;
-    }
-
-    /* Bottom Floating Dock (Contextual Controls & Hints) */
+    /* Bottom Floating Dock (Test Mechanisms + Drive Pedals) */
     .bottom-dock {
       position: fixed;
-      bottom: 18px;
+      bottom: 16px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 25;
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 7px 10px 7px 16px;
-      max-width: calc(100vw - 28px);
+      padding: 7px 10px 7px 14px;
+      max-width: calc(100vw - 24px);
     }
 
-    .hint-text {
-      font-size: 12px;
-      color: var(--text-secondary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .hint-text strong {
-      color: var(--text);
-      font-weight: 600;
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .dock-divider {
       width: 1px;
-      height: 16px;
+      height: 18px;
       background: var(--border);
-    }
-
-    .dock-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
     }
 
     .dock-btn {
@@ -526,11 +458,11 @@
       font-family: var(--font-sans);
       font-size: 12px;
       font-weight: 500;
-      padding: 6px 12px;
+      padding: 6px 11px;
       border-radius: 999px;
       cursor: pointer;
       white-space: nowrap;
-      transition: all 0.2s var(--spring);
+      transition: all 0.18s var(--spring);
     }
 
     .dock-btn:hover {
@@ -544,1257 +476,1156 @@
       font-weight: 600;
     }
 
-    @media (max-width: 860px) {
-      .top-nav {
-        flex-wrap: wrap;
-        justify-content: center;
-      }
+    .dock-btn.blue {
+      background: var(--accent-blue);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .pedal-btn {
+      border: 1px solid var(--border);
+      background: var(--glass-pill);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, transform 0.1s ease;
+    }
+
+    .pedal-btn:active, .pedal-btn.pressed {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      transform: scale(0.96);
+    }
+
+    @media (max-width: 920px) {
+      .top-nav { flex-wrap: wrap; justify-content: center; }
       .telemetry { display: none; }
       .bottom-dock {
-        flex-direction: column;
+        flex-wrap: wrap;
+        justify-content: center;
         border-radius: 20px;
-        padding: 10px 14px;
-        gap: 8px;
+        padding: 8px 12px;
+        gap: 6px;
       }
       .dock-divider { display: none; }
-      .hint-text { font-size: 11px; white-space: normal; text-align: center; }
     }
   </style>
 </head>
 <body>
 
-  <canvas id="simCanvas"></canvas>
-
-  <!-- Subtle Background Identity -->
-  <div class="brand-watermark">
-    <div class="wm-main">BORAWES</div>
-    <div class="wm-sub">YZAKADEMİ TEST // LAB</div>
-  </div>
+  <canvas id="labCanvas"></canvas>
 
   <!-- Apple Floating Top Bar -->
   <header class="top-nav">
     <div class="glass-pill brand-pill">
       <div class="brand-avatar">B</div>
-      <div class="brand-info">
-        <span class="brand-name">Borawes</span>
-        <span class="yz-badge">YZAKADEMİ TEST</span>
-      </div>
+      <span class="brand-name">Borawes</span>
+      <span class="yz-badge">YZAKADEMİ TEST</span>
     </div>
 
-    <nav class="glass-pill segmented-wrap" id="gameSwitcher">
-      <button class="seg-btn active" data-game="kinetic"><span class="seg-num">01</span> Kinetic Field</button>
-      <button class="seg-btn" data-game="orbit"><span class="seg-num">02</span> Gravity Orbit</button>
-      <button class="seg-btn" data-game="cloth"><span class="seg-num">03</span> Silk Cloth</button>
-      <button class="seg-btn" data-game="bounce"><span class="seg-num">04</span> Harmonic Bounce</button>
+    <nav class="glass-pill segmented-wrap" id="courseSwitcher">
+      <button class="seg-btn active" data-course="shaker"><span class="seg-num">01</span> Hidrolik Shaker</button>
+      <button class="seg-btn" data-course="bumps"><span class="seg-num">02</span> Kasis & Washboard</button>
+      <button class="seg-btn" data-course="stairs"><span class="seg-num">03</span> Basamak & Kaya</button>
+      <button class="seg-btn" data-course="ramp"><span class="seg-num">04</span> Rampa & Drop</button>
     </nav>
 
     <div class="glass-pill right-actions">
       <div class="telemetry">
         <span class="live-dot"></span>
-        <span id="fpsCounter">60 FPS</span>
+        <span>HIZ <strong id="hudSpeed">0</strong> km/h</span>
+        <span>|</span>
+        <span>ÖN <strong id="hudFront">0</strong>%</span>
+        <span>ARKA <strong id="hudRear">0</strong>%</span>
       </div>
-      <button class="icon-btn" id="settingsToggle" aria-label="Ayarlar">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <button class="icon-btn" id="settingsToggle">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line>
           <line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line>
           <line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line>
           <line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line>
           <line x1="17" y1="16" x2="23" y2="16"></line>
         </svg>
-        <span>Ayarlar</span>
+        <span>Coilover Ayarları</span>
       </button>
     </div>
   </header>
 
-  <!-- Apple Control Center / Settings Drawer -->
+  <!-- Apple Control Center / Coilover & System Tuning -->
   <aside class="settings-panel" id="settingsPanel">
     <div class="panel-header">
       <div>
-        <div class="panel-title">Denetim Merkezi</div>
-        <div class="panel-subtitle">BORAWES // YZAKADEMİ TEST</div>
+        <div class="panel-title">Süspansiyon & Şasi Ayarı</div>
+        <div class="panel-subtitle">BORAWES // YZAKADEMİ TEST RIG</div>
       </div>
-      <button class="icon-btn" id="closeSettings" style="padding: 0 9px; height: 26px; font-size: 12px;">✕</button>
+      <button class="icon-btn" id="closeSettings" style="padding: 0 9px; height: 26px;">✕</button>
     </div>
 
-    <div class="section-label">Sistem & Görünüm</div>
+    <div class="section-label">Araç Kurulumu (Preset)</div>
+    <div class="preset-grid">
+      <button class="preset-btn active" data-preset="gt">GT Hatch</button>
+      <button class="preset-btn" data-preset="baja">Baja Truck</button>
+      <button class="preset-btn" data-preset="track">Track Stance</button>
+    </div>
+
+    <div class="section-label">Coilover & Lastik Parametreleri</div>
     <div class="setting-card">
-      <div class="setting-row">
-        <span>Açık Tema (Apple Light)</span>
-        <input type="checkbox" class="apple-switch" id="themeSwitch" />
-      </div>
-      <div class="setting-row">
-        <span>Synthesizer Ses Efektleri</span>
-        <input type="checkbox" class="apple-switch" id="sfxSwitch" />
+      <div class="slider-group">
+        <div class="slider-top"><span>Yay Sertliği (Spring Rate)</span><span class="slider-val" id="valSpring">78 N/mm</span></div>
+        <input type="range" class="apple-range" id="slSpring" min="30" max="150" value="78" />
       </div>
       <div class="slider-group">
-        <div class="slider-top">
-          <span>Hareket İzi (Motion Trail)</span>
-          <span class="slider-val" id="trailVal">72%</span>
-        </div>
-        <input type="range" class="apple-range" id="trailSlider" min="10" max="95" value="72" />
+        <div class="slider-top"><span>Amortisör Sönümleme (Damper)</span><span class="slider-val" id="valDamper">52%</span></div>
+        <input type="range" class="apple-range" id="slDamper" min="10" max="95" value="52" />
+      </div>
+      <div class="slider-group">
+        <div class="slider-top"><span>Sürüş Yüksekliği (Ride Height)</span><span class="slider-val" id="valHeight">42 mm</span></div>
+        <input type="range" class="apple-range" id="slHeight" min="24" max="72" value="42" />
+      </div>
+      <div class="slider-group">
+        <div class="slider-top"><span>Lastik Esnekliği (Tire Squish)</span><span class="slider-val" id="valTire">65%</span></div>
+        <input type="range" class="apple-range" id="slTire" min="20" max="100" value="65" />
       </div>
     </div>
 
-    <div class="section-label" id="dynamicSectionTitle">Aktif Oyun Ayarları</div>
-    <div class="setting-card" id="dynamicControls">
-      <!-- Injected dynamically per physics game -->
+    <div class="section-label">Laboratuvar & Görünüm</div>
+    <div class="setting-card">
+      <div class="setting-row">
+        <span>Ağır Çekim Analizi (0.3x Slow-Mo)</span>
+        <input type="checkbox" class="apple-switch" id="swSlowMo" />
+      </div>
+      <div class="setting-row">
+        <span>Kuvvet & Telemetri Vektörleri</span>
+        <input type="checkbox" class="apple-switch" id="swVectors" checked />
+      </div>
+      <div class="setting-row">
+        <span>Açık Tema (Apple Light)</span>
+        <input type="checkbox" class="apple-switch" id="swTheme" />
+      </div>
     </div>
   </aside>
 
-  <!-- Bottom Contextual Dock -->
+  <!-- Bottom Interactive Mechanism & Drive Dock -->
   <footer class="glass-pill bottom-dock">
-    <div class="hint-text" id="dockHint">Yükleniyor...</div>
+    <div class="dock-group" id="mechanismControls">
+      <!-- Dynamic test mechanism buttons injected here -->
+    </div>
     <div class="dock-divider"></div>
-    <div class="dock-actions" id="dockActions"></div>
+    <div class="dock-group">
+      <button class="pedal-btn" id="btnReverse">◀ GERİ [A]</button>
+      <button class="pedal-btn" id="btnBrake">FREN [SPACE]</button>
+      <button class="pedal-btn" id="btnGas">GAZ [D] ▶</button>
+      <button class="dock-btn" onclick="resetVehicle()">↻ Konum</button>
+    </div>
   </footer>
 
   <script>
     // =========================================================================
-    // 1. CORE SYSTEM, AUDIO SYNTH & THEME STATE
+    // 1. CANVAS & GLOBAL LAB STATE
     // =========================================================================
-    const canvas = document.getElementById('simCanvas');
+    const canvas = document.getElementById('labCanvas');
     const ctx = canvas.getContext('2d');
     let width = window.innerWidth;
     let height = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    const appState = {
+    const lab = {
+      course: 'shaker', // shaker | bumps | stairs | ramp
+      preset: 'gt',
+      slowMo: false,
+      showVectors: true,
       theme: 'dark',
-      sfx: false,
-      trailAlpha: 0.28, // derived from trailSlider
-      activeGame: 'kinetic'
-    };
-
-    // Pentatonic Web Audio Synth for tactile feedback
-    let audioCtx = null;
-    const scaleNotes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
-
-    function playSynth(freq = 392, type = 'sine', duration = 0.12, gainPeak = 0.055) {
-      if (!appState.sfx) return;
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(Math.max(45, freq * 0.55), audioCtx.currentTime + duration);
-        gain.gain.setValueAtTime(gainPeak, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
-      } catch (_) {}
-    }
-
-    function getPalette() {
-      return appState.theme === 'dark'
-        ? {
-            bgRgb: '7, 7, 9',
-            primary: '#ff5e1a',
-            secondary: '#0a84ff',
-            tertiary: '#30d158',
-            node: 'rgba(245, 245, 247, 0.78)',
-            line: '255, 255, 255',
-            accentLine: '255, 94, 26',
-            cyanLine: '10, 132, 255'
-          }
-        : {
-            bgRgb: '242, 242, 247',
-            primary: '#ff4d00',
-            secondary: '#007aff',
-            tertiary: '#28cd41',
-            node: 'rgba(29, 29, 31, 0.75)',
-            line: '29, 29, 31',
-            accentLine: '255, 77, 0',
-            cyanLine: '0, 122, 255'
-          };
-    }
-
-    // Unified Pointer State
-    const pointer = {
-      x: width / 2,
-      y: height / 2,
-      px: width / 2,
-      py: height / 2,
-      down: false,
-      button: 0,
-      active: false
-    };
-
-    // =========================================================================
-    // 2. GAME 01: KINETIC FIELD (Particle & Force Mesh)
-    // =========================================================================
-    const KineticGame = {
-      name: 'Kinetic Field',
-      mode: 'repel', // repel | attract | vortex
-      radius: 210,
-      gravity: 0,
-      linkDist: 115,
-      particles: [],
-      ripples: [],
-
-      init() {
-        const count = Math.min(Math.floor((width * height) / 10000), 135);
-        this.particles = Array.from({ length: count }, () => this.createParticle());
-        this.ripples = [];
-      },
-
-      createParticle(x, y, forceColor) {
-        const r = Math.random();
-        return {
-          x: x ?? Math.random() * width,
-          y: y ?? Math.random() * height,
-          vx: (Math.random() - 0.5) * 1.4,
-          vy: (Math.random() - 0.5) * 1.4,
-          size: Math.random() * 2.2 + 1.2,
-          colorType: forceColor || (r < 0.16 ? 'primary' : r < 0.28 ? 'secondary' : 'node')
-        };
-      },
-
-      onPointerDown(x, y) {
-        this.ripples.push({ x, y, r: 8, alpha: 0.75 });
-        this.shockwave(x, y, 16);
-        playSynth(261.63, 'triangle', 0.14);
-      },
-
-      shockwave(cx = width / 2, cy = height / 2, power = 20) {
-        this.ripples.push({ x: cx, y: cy, r: 12, alpha: 0.8 });
-        for (const p of this.particles) {
-          const dx = p.x - cx;
-          const dy = p.y - cy;
-          const dist = Math.hypot(dx, dy) || 1;
-          if (dist < 440) {
-            const f = (1 - dist / 440) * power;
-            p.vx += (dx / dist) * f;
-            p.vy += (dy / dist) * f;
-          }
-        }
-      },
-
-      spawnBurst() {
-        if (this.particles.length > 300) this.particles.splice(0, 35);
-        for (let i = 0; i < 30; i++) {
-          const p = this.createParticle(width / 2, height / 2, i % 2 === 0 ? 'primary' : 'secondary');
-          const a = Math.random() * Math.PI * 2;
-          const spd = Math.random() * 12 + 3;
-          p.vx = Math.cos(a) * spd;
-          p.vy = Math.sin(a) * spd;
-          this.particles.push(p);
-        }
-        playSynth(523.25, 'sine', 0.1);
-      },
-
-      update() {
-        if (pointer.down && this.particles.length < 320 && Math.random() < 0.45) {
-          this.particles.push(this.createParticle(pointer.x, pointer.y, 'secondary'));
-        }
-
-        const activeRad = pointer.down ? this.radius * 1.4 : this.radius;
-
-        for (const p of this.particles) {
-          if (pointer.active) {
-            const dx = pointer.x - p.x;
-            const dy = pointer.y - p.y;
-            const dist = Math.hypot(dx, dy) || 1;
-            if (dist < activeRad) {
-              const force = (activeRad - dist) / activeRad;
-              const angle = Math.atan2(dy, dx);
-              const mult = pointer.down ? 1.45 : 1;
-
-              if (this.mode === 'repel') {
-                p.vx -= Math.cos(angle) * force * 0.95 * mult;
-                p.vy -= Math.sin(angle) * force * 0.95 * mult;
-              } else if (this.mode === 'attract') {
-                p.vx += Math.cos(angle) * force * 0.65 * mult;
-                p.vy += Math.sin(angle) * force * 0.65 * mult;
-              } else if (this.mode === 'vortex') {
-                p.vx += (-Math.sin(angle) * 0.9 + Math.cos(angle) * 0.16) * force * mult;
-                p.vy += (Math.cos(angle) * 0.9 + Math.sin(angle) * 0.16) * force * mult;
-              }
-            }
-          }
-
-          p.vy += this.gravity;
-          p.vx *= 0.955;
-          p.vy *= 0.955;
-          p.x += p.vx + (Math.random() - 0.5) * 0.16;
-          p.y += p.vy + (Math.random() - 0.5) * 0.16;
-
-          if (this.gravity !== 0) {
-            if (p.y > height - p.size) { p.y = height - p.size; p.vy *= -0.78; }
-            if (p.y < p.size) { p.y = p.size; p.vy *= -0.78; }
-            if (p.x < 0) p.x = width;
-            if (p.x > width) p.x = 0;
-          } else {
-            if (p.x < 0) p.x = width;
-            if (p.x > width) p.x = 0;
-            if (p.y < 0) p.y = height;
-            if (p.y > height) p.y = 0;
-          }
-        }
-      },
-
-      draw() {
-        const pal = getPalette();
-
-        // Ripples
-        for (let i = this.ripples.length - 1; i >= 0; i--) {
-          const rip = this.ripples[i];
-          rip.r += 13;
-          rip.alpha *= 0.92;
-          ctx.beginPath();
-          ctx.arc(rip.x, rip.y, rip.r, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(${pal.accentLine}, ${rip.alpha})`;
-          ctx.lineWidth = 1.6;
-          ctx.stroke();
-          if (rip.alpha < 0.02) this.ripples.splice(i, 1);
-        }
-
-        // Mesh & Nodes
-        const len = this.particles.length;
-        for (let i = 0; i < len; i++) {
-          const p1 = this.particles[i];
-          ctx.beginPath();
-          ctx.arc(p1.x, p1.y, p1.size, 0, Math.PI * 2);
-          ctx.fillStyle = p1.colorType === 'primary' ? pal.primary : p1.colorType === 'secondary' ? pal.secondary : pal.node;
-          ctx.fill();
-
-          if (this.linkDist > 0) {
-            for (let j = i + 1; j < len; j++) {
-              const p2 = this.particles[j];
-              const d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
-              if (d < this.linkDist) {
-                const a = (1 - d / this.linkDist) * 0.24;
-                ctx.beginPath();
-                ctx.moveTo(p1.x, p1.y);
-                ctx.lineTo(p2.x, p2.y);
-                if (p1.colorType === 'primary' || p2.colorType === 'primary') {
-                  ctx.strokeStyle = `rgba(${pal.accentLine}, ${a})`;
-                } else if (p1.colorType === 'secondary' || p2.colorType === 'secondary') {
-                  ctx.strokeStyle = `rgba(${pal.cyanLine}, ${a})`;
-                } else {
-                  ctx.strokeStyle = `rgba(${pal.line}, ${a})`;
-                }
-                ctx.lineWidth = 0.85;
-                ctx.stroke();
-              }
-            }
-          }
-        }
-      },
-
-      getDockHTML() {
-        return {
-          hint: '<strong>İmleç:</strong> Alanı yönlendir • <strong>Tıkla & Tut:</strong> Şok dalgası + yeni düğümler',
-          actions: `
-            <button class="dock-btn accent" onclick="KineticGame.shockwave(width/2, height/2, 24); playSynth(196,'sawtooth',0.15)">Shockwave</button>
-            <button class="dock-btn" onclick="KineticGame.spawnBurst()">+30 Düğüm</button>
-            <button class="dock-btn" onclick="KineticGame.init()">Sıfırla</button>
-          `
-        };
-      },
-
-      getSettingsHTML() {
-        return `
-          <div class="sub-pills">
-            <button class="sub-pill-btn ${this.mode === 'repel' ? 'active' : ''}" data-kmode="repel">İtme</button>
-            <button class="sub-pill-btn ${this.mode === 'attract' ? 'active' : ''}" data-kmode="attract">Çekme</button>
-            <button class="sub-pill-btn ${this.mode === 'vortex' ? 'active' : ''}" data-kmode="vortex">Girdap</button>
-          </div>
-          <div class="slider-group">
-            <div class="slider-top"><span>Etki Yarıçapı</span><span class="slider-val" id="kRadV">${this.radius}px</span></div>
-            <input type="range" class="apple-range" id="kRadS" min="80" max="420" value="${this.radius}" />
-          </div>
-          <div class="slider-group">
-            <div class="slider-top"><span>Yerçekimi</span><span class="slider-val" id="kGravV">${this.gravity.toFixed(2)}</span></div>
-            <input type="range" class="apple-range" id="kGravS" min="-0.35" max="0.45" step="0.05" value="${this.gravity}" />
-          </div>
-          <div class="slider-group">
-            <div class="slider-top"><span>Ağ Bağ Mesafesi</span><span class="slider-val" id="kLinkV">${this.linkDist}px</span></div>
-            <input type="range" class="apple-range" id="kLinkS" min="0" max="200" value="${this.linkDist}" />
-          </div>
-        `;
-      },
-
-      bindSettings() {
-        document.querySelectorAll('[data-kmode]').forEach(btn => {
-          btn.onclick = () => {
-            this.mode = btn.dataset.kmode;
-            renderDynamicUI();
-            playSynth(440, 'sine', 0.07);
-          };
-        });
-        document.getElementById('kRadS').oninput = e => {
-          this.radius = +e.target.value;
-          document.getElementById('kRadV').textContent = `${this.radius}px`;
-        };
-        document.getElementById('kGravS').oninput = e => {
-          this.gravity = +e.target.value;
-          document.getElementById('kGravV').textContent = this.gravity.toFixed(2);
-        };
-        document.getElementById('kLinkS').oninput = e => {
-          this.linkDist = +e.target.value;
-          document.getElementById('kLinkV').textContent = `${this.linkDist}px`;
-        };
-      }
-    };
-
-    // =========================================================================
-    // 3. GAME 02: GRAVITY ORBIT (N-Body Slingshot & Solar Sandbox)
-    // =========================================================================
-    const OrbitGame = {
-      name: 'Gravity Orbit',
-      G: 0.42,
-      collisions: true,
-      blackHoleMode: false,
-      preset: 'solar', // solar | binary | belt
-      bodies: [],
-      sparks: [],
-      slingshot: null,
-
-      init() {
-        this.sparks = [];
-        this.slingshot = null;
-        this.loadPreset(this.preset);
-      },
-
-      loadPreset(type) {
-        this.preset = type;
-        this.bodies = [];
-        const cx = width / 2;
-        const cy = height / 2;
-
-        if (type === 'solar') {
-          // Central Sun
-          this.bodies.push({ x: cx, y: cy, vx: 0, vy: 0, mass: 2600, r: 22, color: '#ff9f0a', fixed: true, trail: [] });
-          const orbits = [
-            { dist: 110, mass: 18, r: 5.5, color: '#0a84ff' },
-            { dist: 175, mass: 32, r: 7.5, color: '#30d158' },
-            { dist: 245, mass: 45, r: 9, color: '#ff5e1a' },
-            { dist: 325, mass: 24, r: 6.5, color: '#bf5af2' }
-          ];
-          orbits.forEach((o, idx) => {
-            const angle = (idx * Math.PI) / 1.7;
-            const v = Math.sqrt((this.G * 2600) / o.dist);
-            this.bodies.push({
-              x: cx + Math.cos(angle) * o.dist,
-              y: cy + Math.sin(angle) * o.dist,
-              vx: -Math.sin(angle) * v,
-              vy: Math.cos(angle) * v,
-              mass: o.mass,
-              r: o.r,
-              color: o.color,
-              fixed: false,
-              trail: []
-            });
-          });
-        } else if (type === 'binary') {
-          const sep = 95;
-          const starMass = 1600;
-          const v = Math.sqrt((this.G * starMass) / (4 * sep));
-          this.bodies.push({ x: cx - sep, y: cy, vx: 0, vy: -v, mass: starMass, r: 17, color: '#ff5e1a', fixed: false, trail: [] });
-          this.bodies.push({ x: cx + sep, y: cy, vx: 0, vy: v, mass: starMass, r: 17, color: '#0a84ff', fixed: false, trail: [] });
-          for (let i = 0; i < 4; i++) {
-            const d = 240 + i * 42;
-            const ov = Math.sqrt((this.G * starMass * 2) / d);
-            this.bodies.push({ x: cx, y: cy - d, vx: ov, vy: 0, mass: 14, r: 5, color: '#30d158', fixed: false, trail: [] });
-          }
-        } else if (type === 'belt') {
-          this.bodies.push({ x: cx, y: cy, vx: 0, vy: 0, mass: 3000, r: 24, color: '#bf5af2', fixed: true, trail: [] });
-          const colors = ['#0a84ff', '#30d158', '#ff9f0a', '#ff375f', '#64d2ff'];
-          for (let i = 0; i < 28; i++) {
-            const dist = 120 + Math.random() * 220;
-            const angle = Math.random() * Math.PI * 2;
-            const v = Math.sqrt((this.G * 3000) / dist) * (0.94 + Math.random() * 0.12);
-            this.bodies.push({
-              x: cx + Math.cos(angle) * dist,
-              y: cy + Math.sin(angle) * dist,
-              vx: -Math.sin(angle) * v,
-              vy: Math.cos(angle) * v,
-              mass: 10 + Math.random() * 16,
-              r: 3.5 + Math.random() * 3,
-              color: colors[i % colors.length],
-              fixed: false,
-              trail: []
-            });
-          }
-        }
-      },
-
-      onPointerDown(x, y) {
-        this.slingshot = { sx: x, sy: y, cx: x, cy: y };
-      },
-
-      onPointerMove(x, y) {
-        if (this.slingshot) {
-          this.slingshot.cx = x;
-          this.slingshot.cy = y;
-        }
-      },
-
-      onPointerUp(x, y) {
-        if (!this.slingshot) return;
-        const vx = (this.slingshot.sx - x) * 0.045;
-        const vy = (this.slingshot.sy - y) * 0.045;
-        const colors = ['#0a84ff', '#30d158', '#ff5e1a', '#bf5af2', '#ffd60a'];
-        const color = colors[Math.floor(Math.random() * colors.length)];
-        this.bodies.push({
-          x: this.slingshot.sx,
-          y: this.slingshot.sy,
-          vx,
-          vy,
-          mass: this.blackHoleMode ? 2400 : 28,
-          r: this.blackHoleMode ? 16 : 7,
-          color: this.blackHoleMode ? '#000000' : color,
-          isBlackHole: this.blackHoleMode,
-          fixed: false,
-          trail: []
-        });
-        this.slingshot = null;
-        playSynth(this.blackHoleMode ? 130.81 : 440, 'sine', 0.15);
-      },
-
-      spawnBurst(x, y, color, count = 14) {
-        for (let i = 0; i < count; i++) {
-          const a = Math.random() * Math.PI * 2;
-          const s = Math.random() * 4.5 + 1;
-          this.sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, alpha: 1, color });
-        }
-      },
-
-      update() {
-        const n = this.bodies.length;
-        // Gravitational forces
-        for (let i = 0; i < n; i++) {
-          const b1 = this.bodies[i];
-          if (b1.fixed) continue;
-          let ax = 0, ay = 0;
-          for (let j = 0; j < n; j++) {
-            if (i === j) continue;
-            const b2 = this.bodies[j];
-            const dx = b2.x - b1.x;
-            const dy = b2.y - b1.y;
-            const distSq = dx * dx + dy * dy + 420; // softening
-            const dist = Math.sqrt(distSq);
-            const f = (this.G * b2.mass) / distSq;
-            ax += (dx / dist) * f;
-            ay += (dy / dist) * f;
-          }
-          b1.vx += ax;
-          b1.vy += ay;
-        }
-
-        // Move & record trails
-        for (const b of this.bodies) {
-          if (!b.fixed) {
-            b.x += b.vx;
-            b.y += b.vy;
-            b.trail.push({ x: b.x, y: b.y });
-            if (b.trail.length > 48) b.trail.shift();
-          }
-        }
-
-        // Collisions & Merging
-        if (this.collisions) {
-          for (let i = this.bodies.length - 1; i >= 0; i--) {
-            for (let j = i - 1; j >= 0; j--) {
-              const a = this.bodies[i];
-              const b = this.bodies[j];
-              if (!a || !b) continue;
-              const dist = Math.hypot(a.x - b.x, a.y - b.y);
-              if (dist < a.r + b.r) {
-                const big = a.mass >= b.mass ? a : b;
-                const small = a.mass >= b.mass ? b : a;
-                const smallIdx = a.mass >= b.mass ? j : i;
-
-                this.spawnBurst(small.x, small.y, small.color, 16);
-                playSynth(196, 'triangle', 0.14);
-
-                if (!big.fixed) {
-                  big.vx = (big.vx * big.mass + small.vx * small.mass) / (big.mass + small.mass);
-                  big.vy = (big.vy * big.mass + small.vy * small.mass) / (big.mass + small.mass);
-                  big.mass += small.mass * 0.7;
-                  big.r = Math.min(34, Math.cbrt(big.r ** 3 + small.r ** 3));
-                }
-                this.bodies.splice(smallIdx, 1);
-                break;
-              }
-            }
-          }
-        }
-
-        // Sparks
-        for (let i = this.sparks.length - 1; i >= 0; i--) {
-          const s = this.sparks[i];
-          s.x += s.vx;
-          s.y += s.vy;
-          s.alpha *= 0.93;
-          if (s.alpha < 0.03) this.sparks.splice(i, 1);
-        }
-      },
-
-      draw() {
-        // Draw trails
-        for (const b of this.bodies) {
-          if (b.trail.length > 1) {
-            ctx.beginPath();
-            ctx.moveTo(b.trail[0].x, b.trail[0].y);
-            for (let i = 1; i < b.trail.length; i++) {
-              ctx.lineTo(b.trail[i].x, b.trail[i].y);
-            }
-            ctx.strokeStyle = b.isBlackHole ? '#bf5af2' : b.color;
-            ctx.globalAlpha = 0.35;
-            ctx.lineWidth = Math.max(1.2, b.r * 0.32);
-            ctx.stroke();
-            ctx.globalAlpha = 1;
-          }
-        }
-
-        // Draw bodies
-        for (const b of this.bodies) {
-          ctx.save();
-          if (b.fixed || b.mass > 1000) {
-            ctx.shadowBlur = 28;
-            ctx.shadowColor = b.isBlackHole ? '#bf5af2' : b.color;
-          }
-          ctx.beginPath();
-          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-          ctx.fillStyle = b.color;
-          ctx.fill();
-          if (b.isBlackHole) {
-            ctx.strokeStyle = '#bf5af2';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-          }
-          ctx.restore();
-        }
-
-        // Draw sparks
-        for (const s of this.sparks) {
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, 2, 0, Math.PI * 2);
-          ctx.fillStyle = s.color;
-          ctx.globalAlpha = s.alpha;
-          ctx.fill();
-          ctx.globalAlpha = 1;
-        }
-
-        // Draw Slingshot Aim Line
-        if (this.slingshot) {
-          const { sx, sy, cx, cy } = this.slingshot;
-          const dx = sx - cx;
-          const dy = sy - cy;
-
-          ctx.beginPath();
-          ctx.arc(sx, sy, this.blackHoleMode ? 16 : 7, 0, Math.PI * 2);
-          ctx.fillStyle = this.blackHoleMode ? '#bf5af2' : '#0a84ff';
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.moveTo(sx, sy);
-          ctx.lineTo(sx + dx, sy + dy);
-          ctx.setLineDash([5, 5]);
-          ctx.strokeStyle = '#0a84ff';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
-      },
-
-      getDockHTML() {
-        return {
-          hint: '<strong>Sürükle & Bırak:</strong> Yörüngeye yeni gezegen fırlat • Çarpışmalar kütle birleştirir',
-          actions: `
-            <button class="dock-btn ${this.preset === 'solar' ? 'accent' : ''}" onclick="OrbitGame.loadPreset('solar'); renderDynamicUI()">Güneş Sistemi</button>
-            <button class="dock-btn ${this.preset === 'binary' ? 'accent' : ''}" onclick="OrbitGame.loadPreset('binary'); renderDynamicUI()">İkili Yıldız</button>
-            <button class="dock-btn ${this.preset === 'belt' ? 'accent' : ''}" onclick="OrbitGame.loadPreset('belt'); renderDynamicUI()">Asteroit Kuşağı</button>
-          `
-        };
-      },
-
-      getSettingsHTML() {
-        return `
-          <div class="setting-row">
-            <span>Kara Delik Fırlatma Modu</span>
-            <input type="checkbox" class="apple-switch" id="oBlackHole" ${this.blackHoleMode ? 'checked' : ''} />
-          </div>
-          <div class="setting-row">
-            <span>Gezegen Birleşmesi (Çarpışma)</span>
-            <input type="checkbox" class="apple-switch" id="oColl" ${this.collisions ? 'checked' : ''} />
-          </div>
-          <div class="slider-group">
-            <div class="slider-top"><span>Kütle Çekim Sabiti (G)</span><span class="slider-val" id="oGravV">${this.G.toFixed(2)}</span></div>
-            <input type="range" class="apple-range" id="oGravS" min="0.1" max="1.0" step="0.05" value="${this.G}" />
-          </div>
-          <div class="action-grid">
-            <button class="panel-action-btn primary" onclick="OrbitGame.init()">Sistemi Yenile</button>
-            <button class="panel-action-btn" onclick="OrbitGame.bodies = OrbitGame.bodies.filter(b => b.fixed)">Yörüngeleri Temizle</button>
-          </div>
-        `;
-      },
-
-      bindSettings() {
-        document.getElementById('oBlackHole').onchange = e => { this.blackHoleMode = e.target.checked; };
-        document.getElementById('oColl').onchange = e => { this.collisions = e.target.checked; };
-        document.getElementById('oGravS').oninput = e => {
-          this.G = +e.target.value;
-          document.getElementById('oGravV').textContent = this.G.toFixed(2);
-        };
-      }
-    };
-
-    // =========================================================================
-    // 4. GAME 03: SILK CLOTH (Verlet Integration & Tearable Mesh)
-    // =========================================================================
-    const ClothGame = {
-      name: 'Silk Cloth',
-      points: [],
-      sticks: [],
-      gravity: 0.42,
-      wind: 0.12,
-      tearMode: false,
-      grabbedPoint: null,
+      cameraX: 0,
       time: 0,
-
-      init() {
-        this.points = [];
-        this.sticks = [];
-        this.grabbedPoint = null;
-
-        const spacing = width < 640 ? 20 : 26;
-        const cols = Math.min(34, Math.floor((width * 0.72) / spacing));
-        const rows = Math.min(18, Math.floor((height * 0.56) / spacing));
-        const startX = (width - (cols - 1) * spacing) / 2;
-        const startY = Math.max(92, height * 0.15);
-
-        for (let y = 0; y < rows; y++) {
-          for (let x = 0; x < cols; x++) {
-            const px = startX + x * spacing;
-            const py = startY + y * spacing;
-            const pinned = y === 0 && (x % 3 === 0 || x === cols - 1);
-            this.points.push({ x: px, y: py, oldx: px, oldy: py, pinned });
-
-            const idx = y * cols + x;
-            if (x > 0) {
-              this.sticks.push({ p1: this.points[idx - 1], p2: this.points[idx], len: spacing, active: true, stress: 0 });
-            }
-            if (y > 0) {
-              this.sticks.push({ p1: this.points[idx - cols], p2: this.points[idx], len: spacing, active: true, stress: 0 });
-            }
-          }
-        }
+      // Hydraulic 4-Post Shaker Rig state
+      shaker: {
+        frontPlateY: 0,
+        rearPlateY: 0,
+        frontPulse: 0,
+        rearPulse: 0,
+        sweepActive: false,
+        sweepTime: 0,
+        freq: 0
       },
-
-      onPointerDown(x, y) {
-        if (this.tearMode) {
-          this.cutNear(x, y, 26);
-          return;
-        }
-        let nearest = null;
-        let minD = 42;
-        for (const p of this.points) {
-          const d = Math.hypot(p.x - x, p.y - y);
-          if (d < minD) { minD = d; nearest = p; }
-        }
-        this.grabbedPoint = nearest;
-      },
-
-      onPointerMove(x, y) {
-        if (pointer.down && this.tearMode) {
-          this.cutNear(x, y, 24);
-        }
-      },
-
-      onPointerUp() {
-        this.grabbedPoint = null;
-      },
-
-      cutNear(x, y, radius) {
-        let cutCount = 0;
-        for (const s of this.sticks) {
-          if (!s.active) continue;
-          const mx = (s.p1.x + s.p2.x) * 0.5;
-          const my = (s.p1.y + s.p2.y) * 0.5;
-          if (Math.hypot(mx - x, my - y) < radius) {
-            s.active = false;
-            cutCount++;
-          }
-        }
-        if (cutCount > 0) playSynth(587.33, 'triangle', 0.06, 0.04);
-      },
-
-      update() {
-        this.time += 0.035;
-        const breeze = Math.sin(this.time) * this.wind + Math.cos(this.time * 0.6) * (this.wind * 0.5);
-
-        for (const p of this.points) {
-          if (p.pinned) continue;
-          if (p === this.grabbedPoint && pointer.down) {
-            p.x = pointer.x;
-            p.y = pointer.y;
-            p.oldx = pointer.x;
-            p.oldy = pointer.y;
-            continue;
-          }
-
-          let vx = (p.x - p.oldx) * 0.985;
-          let vy = (p.y - p.oldy) * 0.985;
-
-          // Gentle cursor air push when hovering without grabbing
-          if (pointer.active && !pointer.down && !this.tearMode) {
-            const dx = p.x - pointer.x;
-            const dy = p.y - pointer.y;
-            const d = Math.hypot(dx, dy) || 1;
-            if (d < 95) {
-              const push = (1 - d / 95) * 1.4;
-              vx += (dx / d) * push;
-              vy += (dy / d) * push;
-            }
-          }
-
-          p.oldx = p.x;
-          p.oldy = p.y;
-          p.x += vx + breeze;
-          p.y += vy + this.gravity;
-
-          if (p.y > height - 8) { p.y = height - 8; p.oldy = p.y + vy * 0.4; }
-          if (p.x < 8) p.x = 8;
-          if (p.x > width - 8) p.x = width - 8;
-        }
-
-        // Constraint relaxation iterations
-        for (let iter = 0; iter < 4; iter++) {
-          for (const s of this.sticks) {
-            if (!s.active) continue;
-            const dx = s.p2.x - s.p1.x;
-            const dy = s.p2.y - s.p1.y;
-            const dist = Math.hypot(dx, dy) || 0.001;
-            const ratio = dist / s.len;
-            s.stress = Math.max(0, Math.min(1, (ratio - 1) * 1.6));
-
-            // Tear if stretched over 3.1x resting length
-            if (ratio > 3.1) {
-              s.active = false;
-              playSynth(659.25, 'sine', 0.05, 0.03);
-              continue;
-            }
-
-            const diff = (s.len - dist) / dist * 0.5;
-            const ox = dx * diff;
-            const oy = dy * diff;
-
-            if (!s.p1.pinned && s.p1 !== this.grabbedPoint) {
-              s.p1.x -= ox;
-              s.p1.y -= oy;
-            }
-            if (!s.p2.pinned && s.p2 !== this.grabbedPoint) {
-              s.p2.x += ox;
-              s.p2.y += oy;
-            }
-          }
-        }
-      },
-
-      draw() {
-        const pal = getPalette();
-
-        for (const s of this.sticks) {
-          if (!s.active) continue;
-          ctx.beginPath();
-          ctx.moveTo(s.p1.x, s.p1.y);
-          ctx.lineTo(s.p2.x, s.p2.y);
-          if (s.stress > 0.25) {
-            ctx.strokeStyle = pal.primary;
-            ctx.lineWidth = 1.6;
-          } else {
-            ctx.strokeStyle = pal.secondary;
-            ctx.globalAlpha = 0.72;
-            ctx.lineWidth = 1.25;
-          }
-          ctx.stroke();
-          ctx.globalAlpha = 1;
-        }
-
-        // Pinned anchor dots
-        for (const p of this.points) {
-          if (p.pinned) {
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
-            ctx.fillStyle = pal.primary;
-            ctx.fill();
-          }
-        }
-
-        // Cutter cursor ring when tearMode is active
-        if (this.tearMode && pointer.active) {
-          ctx.beginPath();
-          ctx.arc(pointer.x, pointer.y, 24, 0, Math.PI * 2);
-          ctx.strokeStyle = pal.primary;
-          ctx.setLineDash([4, 4]);
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
-      },
-
-      getDockHTML() {
-        return {
-          hint: this.tearMode
-            ? '<strong>Kesme Modu Aktif:</strong> İpek ağın üzerinden geçerek lifleri kes!'
-            : '<strong>Tut & Çek:</strong> Kumaşı esnet (çok gerersen yırtılır) • <strong>Kes Modu:</strong> Lifleri doğra',
-          actions: `
-            <button class="dock-btn ${!this.tearMode ? 'accent' : ''}" onclick="ClothGame.tearMode = false; renderDynamicUI()">Tut & Esnet</button>
-            <button class="dock-btn ${this.tearMode ? 'accent' : ''}" onclick="ClothGame.tearMode = true; renderDynamicUI()">✂ Kes Modu</button>
-            <button class="dock-btn" onclick="ClothGame.init()">Kumaşı Yenile</button>
-          `
-        };
-      },
-
-      getSettingsHTML() {
-        return `
-          <div class="setting-row">
-            <span>Lazer Kesici Modu</span>
-            <input type="checkbox" class="apple-switch" id="cTear" ${this.tearMode ? 'checked' : ''} />
-          </div>
-          <div class="slider-group">
-            <div class="slider-top"><span>Rüzgar Şiddeti</span><span class="slider-val" id="cWindV">${this.wind.toFixed(2)}</span></div>
-            <input type="range" class="apple-range" id="cWindS" min="0" max="0.6" step="0.04" value="${this.wind}" />
-          </div>
-          <div class="slider-group">
-            <div class="slider-top"><span>Yerçekimi</span><span class="slider-val" id="cGravV">${this.gravity.toFixed(2)}</span></div>
-            <input type="range" class="apple-range" id="cGravS" min="0.05" max="0.9" step="0.05" value="${this.gravity}" />
-          </div>
-          <button class="panel-action-btn primary" onclick="ClothGame.init()">Kumaşı Yeniden Ör</button>
-        `;
-      },
-
-      bindSettings() {
-        document.getElementById('cTear').onchange = e => {
-          this.tearMode = e.target.checked;
-          renderDynamicUI();
-        };
-        document.getElementById('cWindS').oninput = e => {
-          this.wind = +e.target.value;
-          document.getElementById('cWindV').textContent = this.wind.toFixed(2);
-        };
-        document.getElementById('cGravS').oninput = e => {
-          this.gravity = +e.target.value;
-          document.getElementById('cGravV').textContent = this.gravity.toFixed(2);
-        };
+      // Interactive Crane / Mouse Grabber
+      grab: {
+        active: false,
+        localX: 0,
+        localY: 0,
+        targetX: 0,
+        targetY: 0
       }
     };
 
+    // Input state
+    const keys = { left: false, right: false, brake: false };
+
     // =========================================================================
-    // 5. GAME 04: HARMONIC BOUNCE (Rigid-Body & Musical Bumper Arena)
+    // 2. VEHICLE & SUSPENSION PHYSICS MODEL (Sub-stepped Rigid Body + Struts)
     // =========================================================================
-    const BounceGame = {
-      name: 'Harmonic Bounce',
-      balls: [],
-      bumpers: [],
-      gravity: 0.34,
-      restitution: 0.88,
-      hits: 0,
-
-      init() {
-        this.balls = [];
-        this.hits = 0;
-        this.setupBumpers();
-        this.rainBalls(8);
+    const presets = {
+      gt: {
+        name: 'GT Hatch',
+        wheelBase: 146,
+        wheelRadius: 23,
+        springRate: 78,
+        damper: 52,
+        rideHeight: 42,
+        tireSoftness: 65,
+        bodyColor: '#8e9299', // Nardo Grey
+        accentColor: '#ff5e1a',
+        engineForce: 1550,
+        mass: 18
       },
+      baja: {
+        name: 'Baja Truck',
+        wheelBase: 164,
+        wheelRadius: 29,
+        springRate: 52,
+        damper: 42,
+        rideHeight: 62,
+        tireSoftness: 85,
+        bodyColor: '#ff5e1a',
+        accentColor: '#0a84ff',
+        engineForce: 1850,
+        mass: 21
+      },
+      track: {
+        name: 'Track Stance',
+        wheelBase: 148,
+        wheelRadius: 22,
+        springRate: 124,
+        damper: 78,
+        rideHeight: 28,
+        tireSoftness: 38,
+        bodyColor: '#2c2e35',
+        accentColor: '#30d158',
+        engineForce: 1750,
+        mass: 17
+      }
+    };
 
-      setupBumpers() {
-        const cx = width / 2;
-        const cy = height / 2;
-        const spread = Math.min(width, height) * 0.24;
-        const colors = ['#ff5e1a', '#0a84ff', '#30d158', '#bf5af2', '#ffd60a', '#ff375f'];
-        this.bumpers = [];
-
-        // Center bumper
-        this.bumpers.push({ x: cx, y: cy, r: 28, pulse: 0, noteIdx: 5, color: colors[0] });
-
-        // Ring of 5 harmonic bumpers
-        for (let i = 0; i < 5; i++) {
-          const angle = (i / 5) * Math.PI * 2 - Math.PI / 2;
-          this.bumpers.push({
-            x: cx + Math.cos(angle) * spread,
-            y: cy + Math.sin(angle) * spread,
-            r: 22,
-            pulse: 0,
-            noteIdx: i,
-            color: colors[(i + 1) % colors.length]
-          });
+    const car = {
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      omega: 0,
+      mass: 18,
+      inertia: 34000,
+      wheelBase: 146,
+      wheelRadius: 23,
+      springRate: 78,     // mapped to physics stiffness
+      damper: 52,         // mapped to bump/rebound damping
+      rideHeight: 42,     // resting strut length
+      tireSoftness: 65,   // tire sidewall flex
+      bodyColor: '#8e9299',
+      accentColor: '#ff5e1a',
+      engineForce: 1550,
+      throttle: 0,
+      brakeVal: 0,
+      wheels: [
+        // 0: Rear Wheel, 1: Front Wheel
+        {
+          id: 'rear',
+          offsetX: -73,
+          compression: 0,
+          prevCompression: 0,
+          strutVel: 0,
+          spin: 0,
+          angularVel: 0,
+          grounded: false,
+          normalForce: 0,
+          tireSquish: 0,
+          contactX: 0,
+          contactY: 0,
+          slopeAngle: 0
+        },
+        {
+          id: 'front',
+          offsetX: 73,
+          compression: 0,
+          prevCompression: 0,
+          strutVel: 0,
+          spin: 0,
+          angularVel: 0,
+          grounded: false,
+          normalForce: 0,
+          tireSquish: 0,
+          contactX: 0,
+          contactY: 0,
+          slopeAngle: 0
         }
-      },
+      ]
+    };
 
-      spawnBall(x, y, vx = (Math.random() - 0.5) * 8, vy = -2) {
-        if (this.balls.length > 75) this.balls.shift();
-        const colors = ['#0a84ff', '#30d158', '#ff5e1a', '#bf5af2', '#64d2ff'];
-        this.balls.push({
-          x,
-          y,
-          vx,
-          vy,
-          r: 10 + Math.random() * 5,
-          color: colors[Math.floor(Math.random() * colors.length)]
-        });
-      },
+    function applyPreset(key) {
+      const p = presets[key];
+      if (!p) return;
+      lab.preset = key;
+      car.wheelBase = p.wheelBase;
+      car.wheelRadius = p.wheelRadius;
+      car.springRate = p.springRate;
+      car.damper = p.damper;
+      car.rideHeight = p.rideHeight;
+      car.tireSoftness = p.tireSoftness;
+      car.bodyColor = p.bodyColor;
+      car.accentColor = p.accentColor;
+      car.engineForce = p.engineForce;
+      car.mass = p.mass;
+      car.inertia = p.mass * 1950;
+      car.wheels[0].offsetX = -p.wheelBase * 0.5;
+      car.wheels[1].offsetX = p.wheelBase * 0.5;
 
-      rainBalls(count = 12) {
-        for (let i = 0; i < count; i++) {
-          const rx = width * 0.2 + Math.random() * (width * 0.6);
-          const ry = 95 + Math.random() * 60;
-          this.spawnBall(rx, ry, (Math.random() - 0.5) * 6, Math.random() * 2);
+      // Sync UI sliders
+      document.getElementById('slSpring').value = car.springRate;
+      document.getElementById('valSpring').textContent = `${car.springRate} N/mm`;
+      document.getElementById('slDamper').value = car.damper;
+      document.getElementById('valDamper').textContent = `${car.damper}%`;
+      document.getElementById('slHeight').value = car.rideHeight;
+      document.getElementById('valHeight').textContent = `${car.rideHeight} mm`;
+      document.getElementById('slTire').value = car.tireSoftness;
+      document.getElementById('valTire').textContent = `${car.tireSoftness}%`;
+
+      document.querySelectorAll('.preset-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.preset === key);
+      });
+    }
+
+    function resetVehicle(dropHeight = 40) {
+      const baseGround = getBaseGroundY();
+      car.x = 0;
+      car.y = baseGround - car.rideHeight - car.wheelRadius - dropHeight;
+      car.vx = 0;
+      car.vy = 0;
+      car.angle = 0;
+      car.omega = 0;
+      car.wheels.forEach(w => {
+        w.compression = 0;
+        w.prevCompression = 0;
+        w.strutVel = 0;
+        w.angularVel = 0;
+        w.tireSquish = 0;
+      });
+      lab.cameraX = 0;
+    }
+
+    // =========================================================================
+    // 3. TERRAIN & TEST MECHANISMS GEOMETRY
+    // =========================================================================
+    function getBaseGroundY() {
+      return height * 0.72;
+    }
+
+    function getTerrainY(worldX) {
+      const base = getBaseGroundY();
+
+      if (lab.course === 'shaker') {
+        // Hydraulic 4-post plates at x in [-135, -15] (Rear) and [15, 135] (Front)
+        if (worldX >= -135 && worldX <= -15) {
+          return base - lab.shaker.rearPlateY;
         }
-        playSynth(523.25, 'sine', 0.1);
-      },
-
-      onPointerDown(x, y) {
-        this.spawnBall(x, y, (Math.random() - 0.5) * 10, -5);
-        playSynth(329.63, 'sine', 0.08);
-      },
-
-      update() {
-        // Decay bumper pulse
-        for (const bmp of this.bumpers) {
-          bmp.pulse *= 0.88;
+        if (worldX >= 15 && worldX <= 135) {
+          return base - lab.shaker.frontPlateY;
         }
+        return base;
+      }
 
-        // Update balls
-        for (let i = 0; i < this.balls.length; i++) {
-          const b = this.balls[i];
-          b.vy += this.gravity;
-          b.vx *= 0.996;
-          b.vy *= 0.996;
-          b.x += b.vx;
-          b.y += b.vy;
-
-          // Wall collisions
-          if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx) * this.restitution; }
-          if (b.x + b.r > width) { b.x = width - b.r; b.vx = -Math.abs(b.vx) * this.restitution; }
-          if (b.y - b.r < 0) { b.y = b.r; b.vy = Math.abs(b.vy) * this.restitution; }
-          if (b.y + b.r > height) {
-            b.y = height - b.r;
-            b.vy = -Math.abs(b.vy) * this.restitution;
-            if (Math.abs(b.vy) < 0.8) b.vy = 0;
+      if (lab.course === 'bumps') {
+        // Rhythm speed bumps + sinusoidal washboard section
+        const x = worldX;
+        let offset = 0;
+        // Series of 4 speed bumps on the right
+        for (let i = 0; i < 4; i++) {
+          const bx = 240 + i * 210;
+          const d = Math.abs(x - bx);
+          if (d < 46) {
+            offset += Math.cos((d / 46) * (Math.PI * 0.5)) * 26;
           }
+        }
+        // High-frequency washboard section further right (1150..2100)
+        if (x > 1120 && x < 2150) {
+          const fade = Math.min(1, (x - 1120) / 80, (2150 - x) / 80);
+          offset += Math.sin((x - 1120) * 0.085) * 12 * fade;
+        }
+        // Left side single big bump
+        if (Math.abs(x + 260) < 55) {
+          offset += Math.cos((Math.abs(x + 260) / 55) * (Math.PI * 0.5)) * 32;
+        }
+        return base - offset;
+      }
 
-          // Interactive cursor paddle repulsion
-          if (pointer.active) {
-            const dx = b.x - pointer.x;
-            const dy = b.y - pointer.y;
-            const dist = Math.hypot(dx, dy) || 1;
-            const padR = 34;
-            if (dist < b.r + padR) {
-              const nx = dx / dist;
-              const ny = dy / dist;
-              b.x = pointer.x + nx * (b.r + padR);
-              b.y = pointer.y + ny * (b.r + padR);
-              const kick = pointer.down ? 14 : 8.5;
-              b.vx = nx * kick;
-              b.vy = ny * kick;
+      if (lab.course === 'stairs') {
+        // Articulation steps & rock-crawl blocks
+        let offset = 0;
+        if (worldX > 200 && worldX <= 340) offset = 24;
+        else if (worldX > 340 && worldX <= 480) offset = 48;
+        else if (worldX > 480 && worldX <= 620) offset = 72;
+        else if (worldX > 620 && worldX <= 860) offset = 96;
+        else if (worldX > 860 && worldX <= 1000) offset = 48;
+        else if (worldX > 1000 && worldX <= 1140) offset = 20;
+
+        // Asymmetric rock humps further ahead
+        if (worldX > 1250 && worldX < 1950) {
+          offset += Math.max(0, Math.sin((worldX - 1250) * 0.032) * 34);
+        }
+        return base - offset;
+      }
+
+      if (lab.course === 'ramp') {
+        // Smooth launch ramp + landing table
+        let offset = 0;
+        if (worldX > 220 && worldX <= 540) {
+          const t = (worldX - 220) / 320;
+          offset = t * t * 135;
+        } else if (worldX > 540 && worldX <= 610) {
+          // Sharp lip drop-off
+          const t = (worldX - 540) / 70;
+          offset = (1 - t) * 135;
+        }
+        // Second return ramp on left
+        if (worldX < -220 && worldX >= -520) {
+          const t = (-220 - worldX) / 300;
+          offset = t * t * 115;
+        } else if (worldX < -520 && worldX >= -580) {
+          const t = (-520 - worldX) / 60;
+          offset = (1 - t) * 115;
+        }
+        return base - offset;
+      }
+
+      return base;
+    }
+
+    // =========================================================================
+    // 4. PHYSICS SUB-STEP ENGINE
+    // =========================================================================
+    function stepPhysics(dt) {
+      const SUBSTEPS = 12;
+      const h = dt / SUBSTEPS;
+      const gravity = 820; // px/s^2
+
+      // Update hydraulic shaker plates
+      updateShakerRig(dt);
+
+      // Smooth throttle & brake inputs
+      const targetThrottle = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      car.throttle += (targetThrottle - car.throttle) * 0.18;
+      const targetBrake = keys.brake ? 1 : 0;
+      car.brakeVal += (targetBrake - car.brakeVal) * 0.25;
+
+      const kStiff = car.springRate * 9.5;
+      const cBump = car.damper * 1.15;
+      const cRebound = car.damper * 1.65; // Real dampers have stiffer rebound than compression!
+      const maxTravel = car.rideHeight * 0.78;
+
+      for (let s = 0; s < SUBSTEPS; s++) {
+        let fxTotal = 0;
+        let fyTotal = car.mass * gravity;
+        let torqueTotal = 0;
+
+        const cosA = Math.cos(car.angle);
+        const sinA = Math.sin(car.angle);
+        // Chassis local downward vector (strut direction)
+        const downX = -sinA;
+        const downY = cosA;
+        // Chassis local forward vector
+        const fwdX = cosA;
+        const fwdY = sinA;
+
+        // Interactive Mouse Crane Grabber
+        if (lab.grab.active) {
+          const wx = car.x + lab.grab.localX * cosA - lab.grab.localY * sinA;
+          const wy = car.y + lab.grab.localX * sinA + lab.grab.localY * cosA;
+          const dx = lab.grab.targetX - wx;
+          const dy = lab.grab.targetY - wy;
+          const pullFx = dx * 280 - car.vx * 18;
+          const pullFy = dy * 280 - car.vy * 18;
+          fxTotal += pullFx;
+          fyTotal += pullFy;
+          const rx = wx - car.x;
+          const ry = wy - car.y;
+          torqueTotal += (rx * pullFy - ry * pullFx) * 0.45;
+        }
+
+        // Mid-air pitch control when airborne
+        const anyGrounded = car.wheels[0].grounded || car.wheels[1].grounded;
+        if (!anyGrounded && Math.abs(car.throttle) > 0.05) {
+          torqueTotal += car.throttle * 42000;
+        }
+
+        // Process each wheel strut
+        for (let i = 0; i < 2; i++) {
+          const w = car.wheels[i];
+          // Top mount position in world space
+          const mountX = car.x + w.offsetX * cosA;
+          const mountY = car.y + w.offsetX * sinA;
+
+          // Fully extended wheel center position
+          const extWheelX = mountX + downX * car.rideHeight;
+          const extWheelY = mountY + downY * car.rideHeight;
+
+          // Sample 5 points across the lower tire arc to detect ground contact smoothly
+          let maxPenetration = -Infinity;
+          let bestContactX = extWheelX;
+          let bestContactY = extWheelY + car.wheelRadius;
+          let slopeDx = 1;
+          let slopeDy = 0;
+
+          const sampleAngles = [-0.55, -0.27, 0, 0.27, 0.55];
+          for (const sa of sampleAngles) {
+            const sx = extWheelX + Math.sin(sa) * car.wheelRadius;
+            const sy = extWheelY + Math.cos(sa) * car.wheelRadius;
+            const gy = getTerrainY(sx);
+            const pen = sy - gy;
+            if (pen > maxPenetration) {
+              maxPenetration = pen;
+              bestContactX = sx;
+              bestContactY = gy;
+              const gLeft = getTerrainY(sx - 6);
+              const gRight = getTerrainY(sx + 6);
+              slopeDx = 12;
+              slopeDy = gRight - gLeft;
             }
           }
 
-          // Bumper collisions
-          for (const bmp of this.bumpers) {
-            const dx = b.x - bmp.x;
-            const dy = b.y - bmp.y;
-            const dist = Math.hypot(dx, dy) || 1;
-            if (dist < b.r + bmp.r) {
-              const nx = dx / dist;
-              const ny = dy / dist;
-              b.x = bmp.x + nx * (b.r + bmp.r + 1);
-              b.y = bmp.y + ny * (b.r + bmp.r + 1);
-              const speed = Math.max(8.5, Math.hypot(b.vx, b.vy) * 1.12);
-              b.vx = nx * speed;
-              b.vy = ny * speed;
-              bmp.pulse = 1;
-              this.hits++;
-              playSynth(scaleNotes[bmp.noteIdx % scaleNotes.length], 'sine', 0.18, 0.06);
+          const slopeLen = Math.hypot(slopeDx, slopeDy) || 1;
+          const tangentX = slopeDx / slopeLen;
+          const tangentY = slopeDy / slopeLen;
+          w.slopeAngle = Math.atan2(tangentY, tangentX);
+
+          if (maxPenetration > 0) {
+            w.grounded = true;
+            // Split penetration between tire sidewall squish and suspension strut compression
+            const tireFlexMax = (car.tireSoftness / 100) * 9;
+            const tireDeflect = Math.min(tireFlexMax, maxPenetration * 0.28);
+            w.tireSquish = tireDeflect;
+
+            const targetComp = Math.max(0, maxPenetration - tireDeflect);
+            w.prevCompression = w.compression;
+            w.compression = Math.min(maxTravel * 1.15, targetComp);
+            w.strutVel = (w.compression - w.prevCompression) / h;
+
+            // Spring + Progressive Bump Stop + Asymmetric Damper
+            let springF = w.compression * kStiff;
+            if (w.compression > maxTravel * 0.82) {
+              // Hydraulic bump stop prevents harsh metal-on-metal clank
+              const over = w.compression - maxTravel * 0.82;
+              springF += over * kStiff * 2.8;
             }
-          }
+            const dampCoeff = w.strutVel >= 0 ? cBump : cRebound;
+            const damperF = w.strutVel * dampCoeff;
+            const normalF = Math.max(0, springF + damperF);
+            w.normalForce = normalF;
 
-          // Ball-to-Ball elastic collision
-          for (let j = i + 1; j < this.balls.length; j++) {
-            const b2 = this.balls[j];
-            const dx = b2.x - b.x;
-            const dy = b2.y - b.y;
-            const dist = Math.hypot(dx, dy) || 1;
-            const minDist = b.r + b2.r;
-            if (dist < minDist) {
-              const nx = dx / dist;
-              const ny = dy / dist;
-              const overlap = (minDist - dist) * 0.5;
-              b.x -= nx * overlap;
-              b.y -= ny * overlap;
-              b2.x += nx * overlap;
-              b2.y += ny * overlap;
+            // Apply upward strut normal force along chassis up vector (-downX, -downY)
+            const strutUpX = -downX;
+            const strutUpY = -downY;
+            const nfx = strutUpX * normalF;
+            const nfy = strutUpY * normalF;
 
-              const dvx = b2.vx - b.vx;
-              const dvy = b2.vy - b.vy;
-              const dot = dvx * nx + dvy * ny;
-              if (dot < 0) {
-                const imp = dot * this.restitution;
-                b.vx += nx * imp;
-                b.vy += ny * imp;
-                b2.vx -= nx * imp;
-                b2.vy -= ny * imp;
+            fxTotal += nfx;
+            fyTotal += nfy;
+
+            // Torque on chassis from vertical suspension force
+            const rx = mountX - car.x;
+            const ry = mountY - car.y;
+            torqueTotal += rx * nfy - ry * nfx;
+
+            // Longitudinal Tire Traction, Squat & Dive
+            const groundVelX = car.vx - car.omega * (bestContactY - car.y);
+            if (lab.course === 'shaker') {
+              // Keep vehicle centered on hydraulic dyno plates while spinning wheels
+              const centerSpring = -car.x * 160 - car.vx * 35;
+              fxTotal += centerSpring;
+              if (Math.abs(car.throttle) > 0.05) {
+                w.angularVel += car.throttle * 38 * h;
+                // Dyno torque reaction pitches chassis back (squat) or forward (dive)
+                torqueTotal -= car.throttle * 19500;
+              } else {
+                w.angularVel *= 0.96;
               }
+            } else {
+              // Normal driving traction on terrain
+              const gripLimit = normalF * 1.15;
+              let driveForce = 0;
+
+              if (car.brakeVal > 0.05) {
+                driveForce = -Math.sign(groundVelX) * Math.min(Math.abs(groundVelX) * 90, gripLimit * 1.1) * car.brakeVal;
+                w.angularVel *= (1 - 0.15 * car.brakeVal);
+              } else if (Math.abs(car.throttle) > 0.04) {
+                // AWD / Rear-biased power delivery
+                const bias = i === 0 ? 0.65 : 0.35;
+                driveForce = car.throttle * car.engineForce * bias;
+                driveForce = Math.max(-gripLimit, Math.min(gripLimit, driveForce));
+                w.angularVel = (groundVelX / car.wheelRadius) + car.throttle * 6;
+              } else {
+                // Rolling resistance
+                driveForce = -groundVelX * 1.4;
+                w.angularVel = groundVelX / car.wheelRadius;
+              }
+
+              const tfx = tangentX * driveForce;
+              const tfy = tangentY * driveForce;
+              fxTotal += tfx;
+              fyTotal += tfy;
+
+              // Tire contact patch sits below CG -> produces real Squat on accel & Dive on brake!
+              const crx = bestContactX - car.x;
+              const cry = bestContactY - car.y;
+              torqueTotal += (crx * tfy - cry * tfx) * 0.72;
+            }
+
+            w.contactX = bestContactX;
+            w.contactY = bestContactY;
+          } else {
+            // Wheel airborne: extend strut smoothly
+            w.grounded = false;
+            w.normalForce = 0;
+            w.tireSquish *= 0.85;
+            w.prevCompression = w.compression;
+            w.compression += (0 - w.compression) * 14 * h;
+            w.strutVel = (w.compression - w.prevCompression) / h;
+            if (Math.abs(car.throttle) > 0.05) {
+              w.angularVel += car.throttle * 28 * h;
+            } else {
+              w.angularVel *= 0.992;
             }
           }
-        }
-      },
 
-      draw() {
-        const pal = getPalette();
-
-        // Draw cursor kinetic ring
-        if (pointer.active) {
-          ctx.beginPath();
-          ctx.arc(pointer.x, pointer.y, 34, 0, Math.PI * 2);
-          ctx.strokeStyle = pal.secondary;
-          ctx.lineWidth = 2;
-          ctx.stroke();
+          w.spin += w.angularVel * h;
         }
 
-        // Draw harmonic bumpers
-        for (const bmp of this.bumpers) {
-          const drawR = bmp.r + bmp.pulse * 9;
-          ctx.save();
-          if (bmp.pulse > 0.05) {
-            ctx.beginPath();
-            ctx.arc(bmp.x, bmp.y, drawR + bmp.pulse * 16, 0, Math.PI * 2);
-            ctx.strokeStyle = bmp.color;
-            ctx.globalAlpha = bmp.pulse * 0.55;
-            ctx.lineWidth = 2;
-            ctx.stroke();
-            ctx.globalAlpha = 1;
-          }
-          ctx.beginPath();
-          ctx.arc(bmp.x, bmp.y, drawR, 0, Math.PI * 2);
-          ctx.fillStyle = bmp.color;
-          ctx.globalAlpha = 0.22 + bmp.pulse * 0.5;
-          ctx.fill();
-          ctx.globalAlpha = 1;
-          ctx.lineWidth = 2.2;
-          ctx.strokeStyle = bmp.color;
-          ctx.stroke();
-          ctx.restore();
+        // Integrate chassis linear & angular motion
+        car.vx += (fxTotal / car.mass) * h;
+        car.vy += (fyTotal / car.mass) * h;
+        car.vx *= 0.9992;
+        car.vy *= 0.9992;
+        car.x += car.vx * h;
+        car.y += car.vy * h;
+
+        car.omega += (torqueTotal / car.inertia) * h;
+        car.omega *= 0.994;
+        car.angle += car.omega * h;
+
+        // Prevent upside-down softlock: auto-right gently if flipped > 110 deg
+        if (Math.abs(car.angle) > 1.95) {
+          car.omega -= Math.sign(car.angle) * 6 * h;
         }
-
-        // Draw energy orbs
-        for (const b of this.balls) {
-          ctx.beginPath();
-          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-          ctx.fillStyle = b.color;
-          ctx.fill();
-        }
-      },
-
-      getDockHTML() {
-        return {
-          hint: '<strong>Tıkla:</strong> Küre bırak • <strong>İmleç Halkası:</strong> Toplara vur • Bumperlar nota çalar',
-          actions: `
-            <button class="dock-btn accent" onclick="BounceGame.rainBalls(12)">+12 Küre Yağmuru</button>
-            <button class="dock-btn" onclick="BounceGame.balls.forEach(b => b.vy -= 14)">Zıplat</button>
-            <button class="dock-btn" onclick="BounceGame.balls = []">Temizle</button>
-          `
-        };
-      },
-
-      getSettingsHTML() {
-        return `
-          <div class="slider-group">
-            <div class="slider-top"><span>Esneklik (Bounciness)</span><span class="slider-val" id="bRestV">${Math.round(this.restitution * 100)}%</span></div>
-            <input type="range" class="apple-range" id="bRestS" min="0.4" max="1.05" step="0.03" value="${this.restitution}" />
-          </div>
-          <div class="slider-group">
-            <div class="slider-top"><span>Yerçekimi</span><span class="slider-val" id="bGravV">${this.gravity.toFixed(2)}</span></div>
-            <input type="range" class="apple-range" id="bGravS" min="0" max="0.8" step="0.04" value="${this.gravity}" />
-          </div>
-          <div class="action-grid">
-            <button class="panel-action-btn primary" onclick="BounceGame.rainBalls(15)">Küre Yağdır</button>
-            <button class="panel-action-btn" onclick="BounceGame.init()">Arenayı Sıfırla</button>
-          </div>
-        `;
-      },
-
-      bindSettings() {
-        document.getElementById('bRestS').oninput = e => {
-          this.restitution = +e.target.value;
-          document.getElementById('bRestV').textContent = `${Math.round(this.restitution * 100)}%`;
-        };
-        document.getElementById('bGravS').oninput = e => {
-          this.gravity = +e.target.value;
-          document.getElementById('bGravV').textContent = this.gravity.toFixed(2);
-        };
       }
-    };
 
-    // =========================================================================
-    // 6. ENGINE ROUTER & UI CONTROLLER
-    // =========================================================================
-    const games = {
-      kinetic: KineticGame,
-      orbit: OrbitGame,
-      cloth: ClothGame,
-      bounce: BounceGame
-    };
-
-    function getCurrentEngine() {
-      return games[appState.activeGame];
+      // Smooth camera follow
+      const targetCamX = lab.course === 'shaker' ? 0 : car.x + car.vx * 0.22;
+      lab.cameraX += (targetCamX - lab.cameraX) * 0.1;
     }
 
-    function renderDynamicUI() {
-      const engine = getCurrentEngine();
-      const dock = engine.getDockHTML();
-      document.getElementById('dockHint').innerHTML = dock.hint;
-      document.getElementById('dockActions').innerHTML = dock.actions;
+    // =========================================================================
+    // 5. HYDRAULIC SHAKER RIG & TEST MECHANISMS
+    // =========================================================================
+    function updateShakerRig(dt) {
+      const sh = lab.shaker;
 
-      document.getElementById('dynamicSectionTitle').textContent = `${engine.name} Ayarları`;
-      document.getElementById('dynamicControls').innerHTML = engine.getSettingsHTML();
-      engine.bindSettings();
+      // Single impulse decay
+      sh.frontPulse *= Math.pow(0.06, dt);
+      sh.rearPulse *= Math.pow(0.06, dt);
+
+      if (sh.sweepActive) {
+        sh.sweepTime += dt;
+        // Sweep from 1.2 Hz up to 10.5 Hz over 9 seconds
+        const progress = Math.min(1, sh.sweepTime / 9);
+        sh.freq = 1.2 + progress * 9.3;
+        const amp = 22 * (1 - progress * 0.25);
+        sh.frontPlateY = Math.sin(sh.sweepTime * sh.freq * Math.PI * 2) * amp;
+        sh.rearPlateY = Math.sin(sh.sweepTime * sh.freq * Math.PI * 2 + Math.PI * 0.75) * amp;
+        if (progress >= 1) {
+          sh.sweepActive = false;
+          sh.freq = 0;
+          renderMechanismDock();
+        }
+      } else {
+        sh.frontPlateY = sh.frontPulse;
+        sh.rearPlateY = sh.rearPulse;
+      }
     }
 
-    function switchGame(gameKey) {
-      if (!games[gameKey]) return;
-      appState.activeGame = gameKey;
+    function triggerShakerPulse(target) {
+      if (lab.course !== 'shaker') switchCourse('shaker');
+      lab.shaker.sweepActive = false;
+      if (target === 'front' || target === 'both') lab.shaker.frontPulse = 44;
+      if (target === 'rear' || target === 'both') lab.shaker.rearPulse = 44;
+    }
 
-      document.querySelectorAll('.seg-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.game === gameKey);
+    function toggleFrequencySweep() {
+      if (lab.course !== 'shaker') switchCourse('shaker');
+      lab.shaker.sweepActive = !lab.shaker.sweepActive;
+      lab.shaker.sweepTime = 0;
+      renderMechanismDock();
+    }
+
+    function triggerDropTest() {
+      car.vy = -120;
+      car.y -= 145;
+      car.omega = (Math.random() - 0.5) * 0.6;
+    }
+
+    // =========================================================================
+    // 6. HIGH-PRECISION CAD / AUTOMOTIVE RENDERER
+    // =========================================================================
+    function drawBackgroundGrid() {
+      const style = getComputedStyle(document.documentElement);
+      const gridColor = style.getPropertyValue('--grid-line').trim();
+      const step = 48;
+      const offsetX = -(lab.cameraX % step);
+
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = offsetX; x < width; x += step) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+      }
+      for (let y = 0; y < height; y += step) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+      }
+      ctx.stroke();
+
+      // Subtle architectural watermark
+      ctx.save();
+      ctx.fillStyle = lab.theme === 'dark' ? 'rgba(255,255,255,0.024)' : 'rgba(0,0,0,0.032)';
+      ctx.font = '800 84px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('BORAWES // YZAKADEMİ TEST', width * 0.5, height * 0.34);
+      ctx.restore();
+    }
+
+    function drawTerrainAndMechanisms() {
+      const style = getComputedStyle(document.documentElement);
+      const fill = style.getPropertyValue('--terrain-fill').trim();
+      const stroke = style.getPropertyValue('--terrain-stroke').trim();
+      const base = getBaseGroundY();
+
+      ctx.save();
+      ctx.translate(width * 0.5 - lab.cameraX, 0);
+
+      // If Shaker Rig is active, draw hydraulic actuators under the plates first
+      if (lab.course === 'shaker') {
+        drawHydraulicPost(-75, base, lab.shaker.rearPlateY, 'REAR POST');
+        drawHydraulicPost(75, base, lab.shaker.frontPlateY, 'FRONT POST');
+      }
+
+      // Draw continuous terrain profile
+      const startX = lab.cameraX - width * 0.6;
+      const endX = lab.cameraX + width * 0.6;
+      ctx.beginPath();
+      ctx.moveTo(startX, height + 50);
+      for (let wx = startX; wx <= endX; wx += 6) {
+        ctx.lineTo(wx, getTerrainY(wx));
+      }
+      ctx.lineTo(endX, height + 50);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+
+      // Crisp top road surface line
+      ctx.beginPath();
+      for (let wx = startX; wx <= endX; wx += 6) {
+        const wy = getTerrainY(wx);
+        if (wx === startX) ctx.moveTo(wx, wy);
+        else ctx.lineTo(wx, wy);
+      }
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Distance markers along road
+      ctx.fillStyle = lab.theme === 'dark' ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.3)';
+      ctx.font = '600 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      const firstMark = Math.floor(startX / 200) * 200;
+      for (let mx = firstMark; mx <= endX; mx += 200) {
+        const my = getTerrainY(mx);
+        ctx.fillRect(mx - 1, my + 6, 2, 7);
+        ctx.fillText(`${mx / 20}m`, mx, my + 24);
+      }
+
+      ctx.restore();
+    }
+
+    function drawHydraulicPost(centerX, baseY, liftY, label) {
+      const plateY = baseY - liftY;
+      // Piston shaft
+      ctx.fillStyle = '#6e737d';
+      ctx.fillRect(centerX - 12, plateY, 24, liftY + 65);
+      // Outer hydraulic housing
+      ctx.fillStyle = '#252830';
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(centerX - 24, baseY + 12, 48, 56);
+      ctx.strokeRect(centerX - 24, baseY + 12, 48, 56);
+      // Top wheel plate
+      ctx.fillStyle = '#ff5e1a';
+      ctx.fillRect(centerX - 60, plateY - 4, 120, 6);
+
+      ctx.fillStyle = lab.theme === 'dark' ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.5)';
+      ctx.font = '600 9px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, centerX, baseY + 82);
+    }
+
+    function drawCoiloverStrut(topX, topY, botX, botY, compressionRatio, accent) {
+      const dx = botX - topX;
+      const dy = botY - topY;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const nx = -uy;
+      const ny = ux;
+
+      // Inner damper shaft (chrome)
+      ctx.beginPath();
+      ctx.moveTo(topX, topY);
+      ctx.lineTo(botX, botY);
+      ctx.strokeStyle = '#aeb4be';
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+
+      // Upper damper body cylinder
+      ctx.beginPath();
+      ctx.moveTo(topX, topY);
+      ctx.lineTo(topX + ux * (len * 0.52), topY + uy * (len * 0.52));
+      ctx.strokeStyle = '#2b2e36';
+      ctx.lineWidth = 7;
+      ctx.stroke();
+
+      // Helical Coil Spring (shifts color slightly under heavy load)
+      const coils = 7;
+      const coilRadius = 7.5;
+      ctx.beginPath();
+      ctx.moveTo(topX + ux * 4, topY + uy * 4);
+      for (let i = 1; i < coils * 2; i++) {
+        const t = i / (coils * 2);
+        const along = 4 + t * (len - 8);
+        const side = (i % 2 === 0 ? 1 : -1) * coilRadius;
+        ctx.lineTo(topX + ux * along + nx * side, topY + uy * along + ny * side);
+      }
+      ctx.lineTo(botX - ux * 4, botY - uy * 4);
+      ctx.strokeStyle = compressionRatio > 0.78 ? '#ff3b30' : accent;
+      ctx.lineWidth = 2.4;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+
+    function drawWheel(wx, wy, radius, spin, squish, accent) {
+      ctx.save();
+      ctx.translate(wx, wy);
+
+      // Subtle tire contact patch squish at the bottom
+      const scaleY = 1 - (squish / radius) * 0.45;
+      const scaleX = 1 + (squish / radius) * 0.25;
+      ctx.translate(0, squish * 0.45);
+      ctx.scale(scaleX, scaleY);
+
+      // Tire rubber
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fillStyle = '#18191d';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#32353d';
+      ctx.stroke();
+
+      // Tire sidewall ring
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.74, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Rotating Brake Rotor & 5-Spoke Alloy Rim
+      ctx.save();
+      ctx.rotate(spin);
+      const rimR = radius * 0.62;
+
+      // Ventilated brake disc
+      ctx.beginPath();
+      ctx.arc(0, 0, rimR * 0.82, 0, Math.PI * 2);
+      ctx.fillStyle = '#4a4e57';
+      ctx.fill();
+
+      // 5 Spokes
+      ctx.strokeStyle = '#d1d5db';
+      ctx.lineWidth = 2.6;
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * rimR, Math.sin(a) * rimR);
+        ctx.stroke();
+      }
+
+      // Rim outer barrel & center hub cap
+      ctx.beginPath();
+      ctx.arc(0, 0, rimR, 0, Math.PI * 2);
+      ctx.strokeStyle = '#e5e7eb';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = accent;
+      ctx.fill();
+      ctx.restore();
+
+      // Fixed Performance Brake Caliper (top-right of rotor)
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.5, -0.8, 0.25);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 4.5;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawVehicle() {
+      ctx.save();
+      ctx.translate(width * 0.5 - lab.cameraX, 0);
+
+      const cosA = Math.cos(car.angle);
+      const sinA = Math.sin(car.angle);
+      const downX = -sinA;
+      const downY = cosA;
+
+      // Compute world positions for mounts and wheels
+      const wheelWorld = car.wheels.map(w => {
+        const mountX = car.x + w.offsetX * cosA;
+        const mountY = car.y + w.offsetX * sinA;
+        const currentLen = Math.max(10, car.rideHeight - w.compression);
+        const wx = mountX + downX * currentLen;
+        const wy = mountY + downY * currentLen;
+        return { w, mountX, mountY, wx, wy, currentLen };
       });
 
-      // Clear canvas cleanly for new simulation
-      const pal = getPalette();
-      ctx.fillStyle = `rgb(${pal.bgRgb})`;
-      ctx.fillRect(0, 0, width, height);
+      // 1. Draw Lower Control Arms (Wishbones) & Coilover Struts behind wheels
+      for (const item of wheelWorld) {
+        const pivotX = car.x + (item.w.offsetX * 0.42) * cosA + downX * 8;
+        const pivotY = car.y + (item.w.offsetX * 0.42) * sinA + downY * 8;
 
-      getCurrentEngine().init();
-      renderDynamicUI();
-      playSynth(523.25, 'sine', 0.08);
+        // Wishbone link
+        ctx.beginPath();
+        ctx.moveTo(pivotX, pivotY);
+        ctx.lineTo(item.wx, item.wy);
+        ctx.strokeStyle = '#5a5f6b';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Coilover Spring + Damper
+        const maxTravel = car.rideHeight * 0.78;
+        const compRatio = item.w.compression / maxTravel;
+        drawCoiloverStrut(item.mountX, item.mountY, item.wx, item.wy, compRatio, car.accentColor);
+      }
+
+      // 2. Draw Aerodynamic Chassis Body
+      ctx.save();
+      ctx.translate(car.x, car.y);
+      ctx.rotate(car.angle);
+
+      const halfL = car.wheelBase * 0.5 + 34;
+      ctx.beginPath();
+      if (lab.preset === 'baja') {
+        // Trophy Truck Silhouette
+        ctx.moveTo(-halfL, 6);
+        ctx.lineTo(-halfL, -22);
+        ctx.lineTo(-26, -24);
+        ctx.lineTo(-10, -44);
+        ctx.lineTo(36, -44);
+        ctx.lineTo(58, -22);
+        ctx.lineTo(halfL, -16);
+        ctx.lineTo(halfL, 6);
+      } else if (lab.preset === 'track') {
+        // Low GT3 / Track Aero Silhouette + Rear Wing
+        ctx.moveTo(-halfL, 7);
+        ctx.lineTo(-halfL + 4, -14);
+        ctx.lineTo(-34, -18);
+        ctx.lineTo(-12, -36);
+        ctx.lineTo(34, -36);
+        ctx.lineTo(64, -15);
+        ctx.lineTo(halfL + 6, -8);
+        ctx.lineTo(halfL + 6, 7);
+      } else {
+        // Modern Sport Hatchback Silhouette
+        ctx.moveTo(-halfL, 7);
+        ctx.lineTo(-halfL + 3, -18);
+        ctx.lineTo(-42, -38);
+        ctx.lineTo(24, -38);
+        ctx.lineTo(58, -18);
+        ctx.lineTo(halfL, -12);
+        ctx.lineTo(halfL, 7);
+      }
+      ctx.closePath();
+      ctx.fillStyle = car.bodyColor;
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.stroke();
+
+      // Rear Wing on Track Stance
+      if (lab.preset === 'track') {
+        ctx.fillStyle = '#18191d';
+        ctx.fillRect(-halfL + 6, -32, 4, 16);
+        ctx.fillRect(-halfL - 4, -35, 22, 4);
+      }
+
+      // Cabin Tinted Glass Window
+      ctx.beginPath();
+      if (lab.preset === 'baja') {
+        ctx.moveTo(-6, -24);
+        ctx.lineTo(-4, -39);
+        ctx.lineTo(32, -39);
+        ctx.lineTo(50, -24);
+      } else {
+        ctx.moveTo(-34, -20);
+        ctx.lineTo(-26, -33);
+        ctx.lineTo(20, -33);
+        ctx.lineTo(46, -20);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#12151c';
+      ctx.fill();
+
+      // Accent Stripe & BORAWES Livery
+      ctx.fillStyle = car.accentColor;
+      ctx.fillRect(-halfL + 12, -4, halfL * 2 - 24, 3.2);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.82)';
+      ctx.font = '700 8px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('BORAWES // YZ', 0, -10);
+
+      // LED Headlight & Brake Taillight
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(halfL - 5, -11, 5, 5);
+      ctx.fillStyle = car.brakeVal > 0.1 || car.throttle < -0.1 ? '#ff2d55' : '#8e1c2b';
+      ctx.fillRect(-halfL, -13, 4, 6);
+
+      ctx.restore();
+
+      // 3. Draw Wheels & Tires in foreground
+      for (const item of wheelWorld) {
+        drawWheel(item.wx, item.wy, car.wheelRadius, item.w.spin, item.w.tireSquish, car.accentColor);
+      }
+
+      // 4. Optional Telemetry Force Vectors & Compression Gauges
+      if (lab.showVectors) {
+        for (const item of wheelWorld) {
+          const maxTravel = car.rideHeight * 0.78;
+          const pct = Math.min(100, Math.round((item.w.compression / maxTravel) * 100));
+          const gx = item.wx + (item.w.id === 'front' ? 36 : -44);
+          const gy = item.wy - 28;
+
+          // Mini compression bar
+          ctx.fillStyle = 'rgba(0,0,0,0.45)';
+          ctx.fillRect(gx, gy, 6, 32);
+          ctx.fillStyle = pct > 80 ? '#ff3b30' : '#30d158';
+          const barH = (pct / 100) * 32;
+          ctx.fillRect(gx, gy + (32 - barH), 6, barH);
+
+          // Normal force arrow
+          if (item.w.normalForce > 10) {
+            const arrowLen = Math.min(65, item.w.normalForce * 0.045);
+            ctx.beginPath();
+            ctx.moveTo(item.w.contactX, item.w.contactY);
+            ctx.lineTo(item.w.contactX, item.w.contactY - arrowLen);
+            ctx.strokeStyle = '#0a84ff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+        }
+      }
+
+      // 5. Interactive Crane Grabber Tether Line
+      if (lab.grab.active) {
+        const wx = car.x + lab.grab.localX * cosA - lab.grab.localY * sinA;
+        const wy = car.y + lab.grab.localX * sinA + lab.grab.localY * cosA;
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.lineTo(lab.grab.targetX, lab.grab.targetY);
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = '#ff5e1a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.beginPath();
+        ctx.arc(wx, wy, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#ff5e1a';
+        ctx.fill();
+      }
+
+      ctx.restore();
     }
 
-    // Bind Top Segmented Control
+    // =========================================================================
+    // 7. UI CONTROLS, MECHANISM DOCK & INTERACTION HANDLERS
+    // =========================================================================
+    function renderMechanismDock() {
+      const box = document.getElementById('mechanismControls');
+      if (lab.course === 'shaker') {
+        const sweepText = lab.shaker.sweepActive
+          ? `■ Durdur (${lab.shaker.freq.toFixed(1)} Hz)`
+          : '〰 Frekans Taraması';
+        box.innerHTML = `
+          <button class="dock-btn accent" onclick="triggerShakerPulse('front')">⬆ Ön Piston</button>
+          <button class="dock-btn accent" onclick="triggerShakerPulse('rear')">⬆ Arka Piston</button>
+          <button class="dock-btn ${lab.shaker.sweepActive ? 'blue' : ''}" onclick="toggleFrequencySweep()">${sweepText}</button>
+          <button class="dock-btn" onclick="triggerDropTest()">⬇ Drop Test</button>
+        `;
+      } else {
+        box.innerHTML = `
+          <button class="dock-btn accent" onclick="triggerDropTest()">⬇ 1.5m Drop Test</button>
+          <button class="dock-btn" onclick="car.vy = -260; car.omega = -0.8;">⤴ Ön Kaldır</button>
+          <button class="dock-btn" onclick="car.vx += 320;">⚡ Hızlandır</button>
+        `;
+      }
+    }
+
+    function switchCourse(courseKey) {
+      lab.course = courseKey;
+      lab.shaker.sweepActive = false;
+      lab.shaker.frontPulse = 0;
+      lab.shaker.rearPulse = 0;
+      document.querySelectorAll('.seg-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.course === courseKey);
+      });
+      resetVehicle(35);
+      renderMechanismDock();
+    }
+
+    // Top bar course switcher
     document.querySelectorAll('.seg-btn').forEach(btn => {
-      btn.addEventListener('click', () => switchGame(btn.dataset.game));
+      btn.addEventListener('click', () => switchCourse(btn.dataset.course));
     });
 
-    // Settings Popover Toggle
+    // Settings drawer toggle
     const settingsPanel = document.getElementById('settingsPanel');
     const settingsToggle = document.getElementById('settingsToggle');
     settingsToggle.addEventListener('click', (e) => {
       e.stopPropagation();
-      const isOpen = settingsPanel.classList.toggle('open');
-      settingsToggle.classList.toggle('active', isOpen);
+      const open = settingsPanel.classList.toggle('open');
+      settingsToggle.classList.toggle('active', open);
     });
-
     document.getElementById('closeSettings').addEventListener('click', () => {
       settingsPanel.classList.remove('open');
       settingsToggle.classList.remove('active');
     });
-
     window.addEventListener('pointerdown', (e) => {
       if (!e.target.closest('#settingsPanel') && !e.target.closest('#settingsToggle')) {
         settingsPanel.classList.remove('open');
@@ -1802,51 +1633,95 @@
       }
     });
 
-    // Global Settings Bindings
-    document.getElementById('themeSwitch').addEventListener('change', (e) => {
-      appState.theme = e.target.checked ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', appState.theme);
+    // Preset buttons
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
     });
 
-    document.getElementById('sfxSwitch').addEventListener('change', (e) => {
-      appState.sfx = e.target.checked;
-      if (appState.sfx) playSynth(659.25, 'sine', 0.1);
+    // Coilover Sliders
+    document.getElementById('slSpring').addEventListener('input', e => {
+      car.springRate = +e.target.value;
+      document.getElementById('valSpring').textContent = `${car.springRate} N/mm`;
+    });
+    document.getElementById('slDamper').addEventListener('input', e => {
+      car.damper = +e.target.value;
+      document.getElementById('valDamper').textContent = `${car.damper}%`;
+    });
+    document.getElementById('slHeight').addEventListener('input', e => {
+      car.rideHeight = +e.target.value;
+      document.getElementById('valHeight').textContent = `${car.rideHeight} mm`;
+    });
+    document.getElementById('slTire').addEventListener('input', e => {
+      car.tireSoftness = +e.target.value;
+      document.getElementById('valTire').textContent = `${car.tireSoftness}%`;
     });
 
-    document.getElementById('trailSlider').addEventListener('input', (e) => {
-      const val = +e.target.value;
-      document.getElementById('trailVal').textContent = `${val}%`;
-      appState.trailAlpha = 1 - (val / 100) * 0.9;
+    // Lab Switches
+    document.getElementById('swSlowMo').addEventListener('change', e => { lab.slowMo = e.target.checked; });
+    document.getElementById('swVectors').addEventListener('change', e => { lab.showVectors = e.target.checked; });
+    document.getElementById('swTheme').addEventListener('change', e => {
+      lab.theme = e.target.checked ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', lab.theme);
     });
 
-    // Canvas Pointer Events
-    canvas.addEventListener('pointerdown', (e) => {
-      pointer.down = true;
-      pointer.active = true;
-      pointer.button = e.button;
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
-      const eng = getCurrentEngine();
-      if (eng.onPointerDown) eng.onPointerDown(e.clientX, e.clientY, e.button);
+    // Keyboard & On-screen Pedals
+    window.addEventListener('keydown', e => {
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
+      if (e.code === 'Space') { e.preventDefault(); keys.brake = true; }
+      if (e.code === 'KeyR') resetVehicle();
+    });
+    window.addEventListener('keyup', e => {
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+      if (e.code === 'Space') keys.brake = false;
     });
 
-    window.addEventListener('pointermove', (e) => {
-      pointer.px = pointer.x;
-      pointer.py = pointer.y;
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
-      pointer.active = true;
-      const eng = getCurrentEngine();
-      if (eng.onPointerMove) eng.onPointerMove(e.clientX, e.clientY);
+    function bindHoldButton(id, keyName) {
+      const el = document.getElementById(id);
+      el.addEventListener('pointerdown', e => { e.preventDefault(); keys[keyName] = true; el.classList.add('pressed'); });
+      const release = () => { keys[keyName] = false; el.classList.remove('pressed'); };
+      el.addEventListener('pointerup', release);
+      el.addEventListener('pointerleave', release);
+      el.addEventListener('pointercancel', release);
+    }
+    bindHoldButton('btnGas', 'right');
+    bindHoldButton('btnReverse', 'left');
+    bindHoldButton('btnBrake', 'brake');
+
+    // Interactive Mouse Crane: Grab & Lift/Drop Vehicle
+    function screenToWorld(sx, sy) {
+      return { x: sx - width * 0.5 + lab.cameraX, y: sy };
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      const pt = screenToWorld(e.clientX, e.clientY);
+      const dist = Math.hypot(pt.x - car.x, pt.y - car.y);
+      if (dist < 135) {
+        const cosA = Math.cos(-car.angle);
+        const sinA = Math.sin(-car.angle);
+        const dx = pt.x - car.x;
+        const dy = pt.y - car.y;
+        lab.grab.active = true;
+        lab.grab.localX = dx * cosA - dy * sinA;
+        lab.grab.localY = dx * sinA + dy * cosA;
+        lab.grab.targetX = pt.x;
+        lab.grab.targetY = pt.y;
+      }
     });
 
-    window.addEventListener('pointerup', (e) => {
-      pointer.down = false;
-      const eng = getCurrentEngine();
-      if (eng.onPointerUp) eng.onPointerUp(e.clientX, e.clientY);
+    window.addEventListener('pointermove', e => {
+      if (!lab.grab.active) return;
+      const pt = screenToWorld(e.clientX, e.clientY);
+      lab.grab.targetX = pt.x;
+      lab.grab.targetY = pt.y;
     });
 
-    // Resize Handler
+    window.addEventListener('pointerup', () => {
+      lab.grab.active = false;
+    });
+
+    // Resize
     function handleResize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
@@ -1857,35 +1732,50 @@
     }
     window.addEventListener('resize', handleResize);
 
-    // Main Render Loop + FPS Monitor
-    let lastFpsTime = performance.now();
-    let frameCount = 0;
-    const fpsEl = document.getElementById('fpsCounter');
+    // =========================================================================
+    // 8. MAIN SIMULATION LOOP & TELEMETRY HUD
+    // =========================================================================
+    const hudSpeed = document.getElementById('hudSpeed');
+    const hudFront = document.getElementById('hudFront');
+    const hudRear = document.getElementById('hudRear');
 
-    function loop(now) {
-      frameCount++;
-      if (now - lastFpsTime >= 500) {
-        const fps = Math.round((frameCount * 1000) / (now - lastFpsTime));
-        fpsEl.textContent = `${fps} FPS`;
-        frameCount = 0;
-        lastFpsTime = now;
+    let lastTime = performance.now();
+
+    function frame(now) {
+      const rawDt = Math.min(0.033, (now - lastTime) / 1000);
+      lastTime = now;
+      const dt = lab.slowMo ? rawDt * 0.3 : rawDt;
+
+      stepPhysics(dt);
+
+      ctx.clearRect(0, 0, width, height);
+      drawBackgroundGrid();
+      drawTerrainAndMechanisms();
+      drawVehicle();
+
+      // Update live telemetry readouts
+      const kmh = Math.round(Math.abs(car.wheels[0].angularVel * car.wheelRadius) * 0.14);
+      const maxT = car.rideHeight * 0.78;
+      const frontPct = Math.min(100, Math.round((car.wheels[1].compression / maxT) * 100));
+      const rearPct = Math.min(100, Math.round((car.wheels[0].compression / maxT) * 100));
+
+      hudSpeed.textContent = kmh;
+      hudFront.textContent = frontPct;
+      hudRear.textContent = rearPct;
+
+      if (lab.shaker.sweepActive) {
+        const sweepBtn = document.querySelector('#mechanismControls .blue');
+        if (sweepBtn) sweepBtn.textContent = `■ Durdur (${lab.shaker.freq.toFixed(1)} Hz)`;
       }
 
-      const pal = getPalette();
-      ctx.fillStyle = `rgba(${pal.bgRgb}, ${appState.trailAlpha})`;
-      ctx.fillRect(0, 0, width, height);
-
-      const eng = getCurrentEngine();
-      eng.update();
-      eng.draw();
-
-      requestAnimationFrame(loop);
+      requestAnimationFrame(frame);
     }
 
-    // Boot
+    // Boot Lab
     handleResize();
-    switchGame('kinetic');
-    requestAnimationFrame(loop);
+    applyPreset('gt');
+    switchCourse('shaker');
+    requestAnimationFrame(frame);
   </script>
 </body>
 </html>
