@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EXP // 01 — Kinetic Field</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600&family=Space+Grotesk:wght@400;600;700&display=swap');
+
+    :root {
+      --bg: #09090b;
+      --surface: rgba(22, 23, 28, 0.58);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f4f4f6;
+      --muted: #8a8f98;
+      --accent: #ff4d00;
+      --accent-glow: rgba(255, 77, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      cursor: none;
+    }
+
+    canvas#field {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Subtle Film Grain & Scanline Overlay */
+    .noise {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0.045;
+      background-image: radial-gradient(#ffffff 1px, transparent 0);
+      background-size: 24px 24px;
+    }
+
+    /* Custom Magnetic Cursor */
+    .cursor-dot,
+    .cursor-ring {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 999;
+      transform: translate(-50%, -50%);
+    }
+
+    .cursor-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+    }
+
+    .cursor-ring {
+      width: 36px;
+      height: 36px;
+      border: 1px solid rgba(255, 77, 0, 0.65);
+      border-radius: 50%;
+      transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease;
+    }
+
+    .cursor-ring.active {
+      width: 56px;
+      height: 56px;
+      border-color: var(--text);
+      background: rgba(255, 77, 0, 0.08);
+    }
+
+    /* HUD Corners */
+    .hud {
+      position: fixed;
+      z-index: 10;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .hud-tl { top: 24px; left: 28px; }
+    .hud-tr { top: 24px; right: 28px; text-align: right; }
+    .hud-bl { bottom: 24px; left: 28px; }
+    .hud-br { bottom: 24px; right: 28px; text-align: right; }
+
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      margin-right: 8px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    /* Main 3D Tilt Stage */
+    .stage {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1100px;
+      padding: 20px;
+      pointer-events: none;
+    }
+
+    .card {
+      pointer-events: auto;
+      position: relative;
+      width: 100%;
+      max-width: 540px;
+      padding: 40px 36px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
+      transform-style: preserve-3d;
+      transition: transform 0.12s ease-out;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        400px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 255, 255, 0.08),
+        transparent 60%
+      );
+      pointer-events: none;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--accent);
+      border: 1px solid rgba(255, 77, 0, 0.35);
+      background: rgba(255, 77, 0, 0.08);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin-bottom: 14px;
+    }
+
+    p.desc {
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.6;
+      margin-bottom: 28px;
+    }
+
+    /* Interactive Control Dock */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    button {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: none;
+      transition: all 0.2s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      background: rgba(255, 77, 0, 0.12);
+      transform: translateY(-1px);
+    }
+
+    button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #09090b;
+      font-weight: 600;
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    @media (max-width: 600px) {
+      html, body, button { cursor: auto; }
+      .cursor-dot, .cursor-ring { display: none; }
+      .card { padding: 28px 22px; }
+      .hud-bl, .hud-br { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="field"></canvas>
+  <div class="noise"></div>
+
+  <div class="cursor-dot" id="cursorDot"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+
+  <!-- HUD Telemetry -->
+  <div class="hud hud-tl">
+    <span class="status-dot"></span>EXP.SANDBOX // V1.0
+  </div>
+  <div class="hud hud-tr" id="fpsHud">60 FPS</div>
+  <div class="hud hud-bl" id="coordHud">X: 0000 // Y: 0000</div>
+  <div class="hud hud-br">CLICK CANVAS FOR PULSE</div>
+
+  <!-- Central 3D Interactive Card -->
+  <main class="stage">
+    <section class="card" id="tiltCard">
+      <div class="tag">GITHUB PAGES // DEPLOY TEST</div>
+      <h1 class="scramble" data-text="KINETIC FIELD.">KINETIC FIELD.</h1>
+      <p class="desc">
+        Gerçek zamanlı parçacık fiziği, manyetik imleç tepkimesi ve 3B perspektif katmanıyla oluşturulmuş deneysel arayüz prototipi.
+      </p>
+
+      <div class="controls">
+        <button class="mode-btn active" data-mode="repel">MODE: REPEL</button>
+        <button class="mode-btn" data-mode="attract">MODE: ATTRACT</button>
+        <button class="mode-btn" data-mode="orbit">MODE: VORTEX</button>
+        <button id="pulseBtn">SHOCKWAVE</button>
+        <button id="meshBtn" class="active">MESH: ON</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // --- 1. CUSTOM CURSOR ---
+    const dot = document.getElementById('cursorDot');
+    const ring = document.getElementById('cursorRing');
+    const coordHud = document.getElementById('coordHud');
+
+    let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2, active: false };
+    let ringPos = { x: mouse.x, y: mouse.y };
+
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      mouse.active = true;
+
+      dot.style.left = `${mouse.x}px`;
+      dot.style.top = `${mouse.y}px`;
+
+      coordHud.textContent = `X: ${String(Math.round(mouse.x)).padStart(4, '0')} // Y: ${String(Math.round(mouse.y)).padStart(4, '0')}`;
+    });
+
+    document.querySelectorAll('button, .card').forEach((el) => {
+      el.addEventListener('mouseenter', () => ring.classList.add('active'));
+      el.addEventListener('mouseleave', () => ring.classList.remove('active'));
+    });
+
+    // --- 2. 3D TILT CARD ---
+    const card = document.getElementById('tiltCard');
+    card.addEventListener('mousemove', (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      card.style.setProperty('--mx', `${x}px`);
+      card.style.setProperty('--my', `${y}px`);
+
+      const rotateY = ((x / rect.width) - 0.5) * 14;
+      const rotateX = ((y / rect.height) - 0.5) * -14;
+      card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+    });
+
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = `rotateX(0deg) rotateY(0deg)`;
+    });
+
+    // --- 3. SCRAMBLE TYPOGRAPHY ---
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#*+';
+    document.querySelectorAll('.scramble').forEach((el) => {
+      const original = el.dataset.text;
+      const runScramble = () => {
+        let iteration = 0;
+        clearInterval(el._interval);
+        el._interval = setInterval(() => {
+          el.textContent = original
+            .split('')
+            .map((char, idx) => {
+              if (char === ' ') return ' ';
+              if (idx < iteration) return original[idx];
+              return chars[Math.floor(Math.random() * chars.length)];
+            })
+            .join('');
+          if (iteration >= original.length) clearInterval(el._interval);
+          iteration += 0.4;
+        }, 28);
+      };
+      el.addEventListener('mouseenter', runScramble);
+      setTimeout(runScramble, 300);
+    });
+
+    // --- 4. INTERACTIVE PARTICLE PHYSICS CANVAS ---
+    const canvas = document.getElementById('field');
+    const ctx = canvas.getContext('2d');
+    let width, height, dpr;
+    let particles = [];
+    let mode = 'repel';
+    let showMesh = true;
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.scale(dpr, dpr);
+      initParticles();
+    }
+
+    class Particle {
+      constructor() {
+        this.x = Math.random() * width;
+        this.y = Math.random() * height;
+        this.vx = (Math.random() - 0.5) * 0.8;
+        this.vy = (Math.random() - 0.5) * 0.8;
+        this.size = Math.random() * 2 + 1;
+        this.isAccent = Math.random() < 0.14;
+      }
+
+      update() {
+        const dx = mouse.x - this.x;
+        const dy = mouse.y - this.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const radius = 190;
+
+        if (mouse.active && dist < radius) {
+          const force = (radius - dist) / radius;
+          const angle = Math.atan2(dy, dx);
+
+          if (mode === 'repel') {
+            this.vx -= Math.cos(angle) * force * 0.9;
+            this.vy -= Math.sin(angle) * force * 0.9;
+          } else if (mode === 'attract') {
+            this.vx += Math.cos(angle) * force * 0.55;
+            this.vy += Math.sin(angle) * force * 0.55;
+          } else if (mode === 'orbit') {
+            this.vx += -Math.sin(angle) * force * 0.85 + Math.cos(angle) * 0.15;
+            this.vy += Math.cos(angle) * force * 0.85 + Math.sin(angle) * 0.15;
+          }
+        }
+
+        // Friction & base drift
+        this.vx *= 0.95;
+        this.vy *= 0.95;
+        this.x += this.vx + (Math.random() - 0.5) * 0.15;
+        this.y += this.vy + (Math.random() - 0.5) * 0.15;
+
+        // Wrap edges
+        if (this.x < 0) this.x = width;
+        if (this.x > width) this.x = 0;
+        if (this.y < 0) this.y = height;
+        if (this.y > height) this.y = 0;
+      }
+
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = this.isAccent ? '#ff4d00' : 'rgba(244, 244, 246, 0.7)';
+        ctx.fill();
+      }
+    }
+
+    function initParticles() {
+      const count = Math.min(Math.floor((width * height) / 11000), 130);
+      particles = Array.from({ length: count }, () => new Particle());
+    }
+
+    function triggerShockwave(cx = width / 2, cy = height / 2) {
+      particles.forEach((p) => {
+        const dx = p.x - cx;
+        const dy = p.y - cy;
+        const dist = Math.hypot(dx, dy) || 1;
+        if (dist < 420) {
+          const power = (1 - dist / 420) * 18;
+          p.vx += (dx / dist) * power;
+          p.vy += (dy / dist) * power;
+        }
+      });
+    }
+
+    canvas.addEventListener('click', (e) => triggerShockwave(e.clientX, e.clientY));
+
+    // Controls
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        mode = btn.dataset.mode;
+      });
+    });
+
+    document.getElementById('pulseBtn').addEventListener('click', () => {
+      triggerShockwave(width / 2, height / 2);
+    });
+
+    const meshBtn = document.getElementById('meshBtn');
+    meshBtn.addEventListener('click', () => {
+      showMesh = !showMesh;
+      meshBtn.textContent = `MESH: ${showMesh ? 'ON' : 'OFF'}`;
+      meshBtn.classList.toggle('active', showMesh);
+    });
+
+    // Animation Loop + FPS Counter
+    let lastTime = performance.now();
+    let frames = 0;
+    const fpsHud = document.getElementById('fpsHud');
+
+    function animate(now) {
+      frames++;
+      if (now - lastTime >= 500) {
+        fpsHud.textContent = `${Math.round((frames * 1000) / (now - lastTime))} FPS`;
+        frames = 0;
+        lastTime = now;
+      }
+
+      // Smooth cursor ring lag
+      ringPos.x += (mouse.x - ringPos.x) * 0.18;
+      ringPos.y += (mouse.y - ringPos.y) * 0.18;
+      ring.style.left = `${ringPos.x}px`;
+      ring.style.top = `${ringPos.y}px`;
+
+      // Motion trail fade
+      ctx.fillStyle = 'rgba(9, 9, 11, 0.35)';
+      ctx.fillRect(0, 0, width, height);
+
+      for (let i = 0; i < particles.length; i++) {
+        const p1 = particles[i];
+        p1.update();
+        p1.draw();
+
+        if (showMesh) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const p2 = particles[j];
+            const dist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+            if (dist < 115) {
+              ctx.beginPath();
+              ctx.moveTo(p1.x, p1.y);
+              ctx.lineTo(p2.x, p2.y);
+              const alpha = (1 - dist / 115) * 0.22;
+              ctx.strokeStyle = (p1.isAccent || p2.isAccent)
+                ? `rgba(255, 77, 0, ${alpha})`
+                : `rgba(255, 255, 255, ${alpha})`;
+              ctx.lineWidth = 0.8;
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
